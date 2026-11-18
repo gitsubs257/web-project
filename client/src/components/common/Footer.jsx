@@ -21,7 +21,7 @@ export default function Footer() {
               Crafted with passion since 1985
             </div>
             <p style={{ color: '#9ca3af', fontSize: '0.875rem', lineHeight: 1.6, marginBottom: '1rem' }}>
-              Crafting premium authentic CTC, Rose, Masala, and Green teas with rich flavor and aroma. Experience traditional purity in every sip.
+              Recognized for the best tea in Tamil Nadu & Oddanchatram. Crafting premium authentic CTC, Rose, Masala, and Green teas with rich flavor and aroma since 1985.
             </p>
             <div style={{ fontSize: '0.8125rem', color: '#6b7280' }}>
               © {new Date().getFullYear()} Nethaji Tea Company. All rights reserved.
@@ -53,6 +53,11 @@ export default function Footer() {
                 <Link to="/account" style={{ color: '#d6d3d1', textDecoration: 'none', transition: 'color 0.2s' }}>
                   👤 Account & Addresses
                 </Link>
+              </li>
+              <li>
+                <a href="/#faq" style={{ color: '#d6d3d1', textDecoration: 'none', transition: 'color 0.2s' }}>
+                  ❓ Oddanchatram Tea FAQ
+                </a>
               </li>
             </ul>
           </div>
@@ -113,7 +118,7 @@ export default function Footer() {
 
         <div style={{ borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', fontSize: '0.8125rem', color: '#9ca3af' }}>
           <div>
-            Nethaji Tea Company · Dedicated to quality, taste, and tradition since 1985.
+            Nethaji Tea Company — Best Tea in Tamil Nadu, Oddanchatram · Dedicated to quality, taste, and tradition since 1985.
           </div>
           <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', fontSize: '0.75rem', color: 'var(--gold-light)' }}>
             <span>💵 Cash on Delivery Available</span>

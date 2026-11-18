@@ -1,0 +1,12 @@
+# Robots.txt for Nethaji Tea Company (Best Tea in Tamil Nadu, Oddanchatram)
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/*
+Disallow: /checkout
+Disallow: /account
+Disallow: /orders
+
+# Sitemaps
+Sitemap: https://nethajitea.com/sitemap.xml
+Sitemap: https://web-project.vercel.app/sitemap.xml

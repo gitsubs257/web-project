@@ -65,6 +65,15 @@ export default function ProductDetailPage() {
     fetchEligibility()
   }, [id, isAuthenticated])
 
+  useEffect(() => {
+    if (product?.name) {
+      document.title = `${product.name} | Best Tea in Tamil Nadu, Oddanchatram — Nethaji Tea`
+    }
+    return () => {
+      document.title = 'best tea in tamilnadu, oddanchatram'
+    }
+  }, [product?.name])
+
   const handleReviewSuccess = () => {
     fetchReviews()
     fetchEligibility()
@@ -141,7 +150,11 @@ export default function ProductDetailPage() {
             {/* Image */}
             <div style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)', background: '#ffffff', padding: '1rem' }}>
               {imageUrl ? (
-                <img src={imageUrl} alt={product.name} style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }} />
+                <img
+                  src={imageUrl}
+                  alt={`${product.name} — Best Tea in Tamil Nadu, Oddanchatram | Nethaji Tea Company`}
+                  style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }}
+                />
               ) : (
                 <div className="product-image-placeholder" style={{ aspectRatio: '1', borderRadius: 0, fontSize: '1rem' }}>
                   <span style={{ fontSize: '5rem' }}>🍃</span>
