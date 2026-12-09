@@ -1,5 +1,5 @@
 export const DEFAULT_FIRST_ORDER_COUPON = {
-  code: 'FIRST_ORDER',
+  code: 'FIRSTORDER',
   discountType: 'flat',
   discountValue: 50,
   minOrderValue: 300,
