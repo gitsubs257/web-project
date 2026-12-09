@@ -204,7 +204,7 @@ export default function CheckoutPage() {
   const paymentMethods = [
     {
       id: 'Razorpay',
-      label: 'Online Payment (Card / UPI / NetBanking)',
+      label: 'Online Payment (Card / UPI / Google Pay / PhonePe / Paytm / NetBanking)',
       emoji: '💳',
       available: paymentConfig.razorpayEnabled,
       badge: paymentConfig.razorpayEnabled
