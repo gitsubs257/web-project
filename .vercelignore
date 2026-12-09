@@ -1,0 +1,16 @@
+.git
+.vercel
+node_modules
+client/node_modules
+server/node_modules
+client/dist
+.env
+.env.*
+server/.env
+server/.env.*
+client/.env
+client/.env.*
+api/.env
+api/.env.*
+!client/.env.example
+!server/.env.example
