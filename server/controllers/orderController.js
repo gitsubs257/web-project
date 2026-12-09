@@ -3,6 +3,17 @@ const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 const Coupon = require('../models/Coupon');
 const User = require('../models/User');
+const { parsePositiveInt, formatStockErrorMessage } = require('../utils/stockValidation');
+
+/** Roll back previously decremented variant stock counts if checkout fails mid-order. */
+const rollbackStockDeductions = async (entries) => {
+  for (const entry of entries) {
+    await Product.findOneAndUpdate(
+      { _id: entry.productId, 'variants.weight': entry.variantWeight },
+      { $inc: { 'variants.$.stock': entry.quantity } }
+    );
+  }
+};
 
 // ─── POST /api/orders ─────────────────────────────────────────────────────────
 const createOrder = async (req, res) => {
@@ -22,21 +33,41 @@ const createOrder = async (req, res) => {
       return res.status(400).json({ message: 'Shipping address is required' });
     }
 
-    // Build order items and compute subtotal
+    // Build order items, aggregate per-variant quantities, and compute subtotal
     let subtotal = 0;
     const orderItems = [];
+    const aggregatedQuantities = new Map();
 
     for (const item of items) {
+      const qty = parsePositiveInt(item.quantity);
+      if (!qty) {
+        return res.status(400).json({ message: 'Item quantity must be at least 1' });
+      }
+
       const product = await Product.findById(item.productId);
       if (!product) return res.status(404).json({ message: `Product ${item.productId} not found` });
 
       const variant = product.variants.find((v) => v.weight === item.variantWeight);
       if (!variant) return res.status(404).json({ message: `Variant ${item.variantWeight} not found` });
-      if (variant.stock < item.quantity) {
-        return res.status(400).json({ message: `Insufficient stock for ${product.name} (${item.variantWeight})` });
+
+      const key = `${product._id.toString()}:${item.variantWeight}`;
+      const existing = aggregatedQuantities.get(key) || {
+        productId: product._id,
+        productName: product.name,
+        variantWeight: item.variantWeight,
+        availableStock: variant.stock,
+        quantity: 0,
+      };
+      existing.quantity += qty;
+      aggregatedQuantities.set(key, existing);
+
+      if (variant.stock < existing.quantity) {
+        return res.status(400).json({
+          message: formatStockErrorMessage(product.name, item.variantWeight, variant.stock),
+        });
       }
 
-      const lineTotal = variant.price * item.quantity;
+      const lineTotal = variant.price * qty;
       subtotal += lineTotal;
 
       orderItems.push({
@@ -45,7 +76,7 @@ const createOrder = async (req, res) => {
         image: product.image,
         variantWeight: item.variantWeight,
         price: variant.price,
-        quantity: item.quantity,
+        quantity: qty,
       });
     }
 
@@ -80,28 +111,54 @@ const createOrder = async (req, res) => {
     const deliveryCharge = 0; // free delivery for now
     const totalAmount = subtotal - discount + deliveryCharge;
 
-    // Create order
-    const order = await Order.create({
-      user: req.user._id,
-      items: orderItems,
-      shippingAddress,
-      billingAddress: billingAddress || shippingAddress,
-      paymentMethod: paymentMethod || 'COD',
-      couponCode: appliedCoupon,
-      discount,
-      subtotal,
-      deliveryCharge,
-      totalAmount,
-      status: 'Processing',
-      statusHistory: [{ status: 'Processing', updatedAt: new Date() }],
-    });
-
-    // Reduce stock for each ordered item
-    for (const item of items) {
-      await Product.findOneAndUpdate(
-        { _id: item.productId, 'variants.weight': item.variantWeight },
-        { $inc: { 'variants.$.stock': -item.quantity } }
+    // Atomically reserve/reduce stock before creating the order to prevent overselling
+    const decrementedEntries = [];
+    for (const entry of aggregatedQuantities.values()) {
+      const updatedProduct = await Product.findOneAndUpdate(
+        {
+          _id: entry.productId,
+          variants: { $elemMatch: { weight: entry.variantWeight, stock: { $gte: entry.quantity } } },
+        },
+        { $inc: { 'variants.$.stock': -entry.quantity } },
+        { new: true }
       );
+
+      if (!updatedProduct) {
+        await rollbackStockDeductions(decrementedEntries);
+        const latestProduct = await Product.findById(entry.productId);
+        const latestVariant = latestProduct?.variants?.find((v) => v.weight === entry.variantWeight);
+        return res.status(400).json({
+          message: formatStockErrorMessage(
+            entry.productName,
+            entry.variantWeight,
+            latestVariant?.stock ?? 0
+          ),
+        });
+      }
+
+      decrementedEntries.push(entry);
+    }
+
+    // Create order (roll back stock if persistence fails)
+    let order;
+    try {
+      order = await Order.create({
+        user: req.user._id,
+        items: orderItems,
+        shippingAddress,
+        billingAddress: billingAddress || shippingAddress,
+        paymentMethod: paymentMethod || 'COD',
+        couponCode: appliedCoupon,
+        discount,
+        subtotal,
+        deliveryCharge,
+        totalAmount,
+        status: 'Processing',
+        statusHistory: [{ status: 'Processing', updatedAt: new Date() }],
+      });
+    } catch (createErr) {
+      await rollbackStockDeductions(decrementedEntries);
+      throw createErr;
     }
 
     // Remove ordered items from the user's cart
@@ -110,7 +167,7 @@ const createOrder = async (req, res) => {
       cart.items = cart.items.filter((cartItem) => {
         return !items.some(
           (orderedItem) =>
-            cartItem.product.toString() === orderedItem.productId &&
+            cartItem.product.toString() === String(orderedItem.productId) &&
             cartItem.variantWeight === orderedItem.variantWeight
         );
       });

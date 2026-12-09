@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { useCart } from '../../context/CartContext.jsx'
 import { useToast } from '../../context/ToastContext.jsx'
 import { getImageUrl } from '../../utils/imageUrl.js'
+import { getStockBadge } from '../../utils/stockDisplay.js'
 import ReviewModal from '../../components/user/ReviewModal.jsx'
 
 export default function ProductDetailPage() {
@@ -132,7 +133,8 @@ export default function ProductDetailPage() {
   if (!product) return null
 
   const imageUrl = getImageUrl(product.image)
-  const isOutOfStock = !selectedVariant || selectedVariant.stock < 1
+  const stockBadge = getStockBadge(selectedVariant, '✓ Fresh Batch In Stock')
+  const isOutOfStock = stockBadge.isOutOfStock
 
   return (
     <>
@@ -236,8 +238,8 @@ export default function ProductDetailPage() {
                   </span>
                 </div>
                 <div style={{ marginLeft: 'auto' }}>
-                  <span className={`stock-badge ${isOutOfStock ? 'out-of-stock' : 'in-stock'}`} style={{ fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}>
-                    {isOutOfStock ? 'Out of Stock' : `✓ Fresh Batch In Stock (${selectedVariant?.stock})`}
+                  <span className={`stock-badge ${stockBadge.statusClass}`} style={{ fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}>
+                    {stockBadge.label}
                   </span>
                 </div>
               </div>

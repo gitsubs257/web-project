@@ -1,5 +1,6 @@
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
+const { parsePositiveInt, formatStockErrorMessage } = require('../utils/stockValidation');
 
 // ─── GET /api/cart ────────────────────────────────────────────────────────────
 const getCart = async (req, res) => {
@@ -21,13 +22,20 @@ const addToCart = async (req, res) => {
       return res.status(400).json({ message: 'productId and variantWeight are required' });
     }
 
+    const qty = parsePositiveInt(quantity);
+    if (!qty) {
+      return res.status(400).json({ message: 'Quantity must be at least 1' });
+    }
+
     // Verify product and variant exist
     const product = await Product.findById(productId);
     if (!product) return res.status(404).json({ message: 'Product not found' });
 
     const variant = product.variants.find((v) => v.weight === variantWeight);
     if (!variant) return res.status(404).json({ message: 'Variant not found' });
-    if (variant.stock < 1) return res.status(400).json({ message: 'Out of stock' });
+    if (variant.stock < 1) {
+      return res.status(400).json({ message: formatStockErrorMessage(product.name, variantWeight, 0) });
+    }
 
     let cart = await Cart.findOne({ user: req.user._id });
     if (!cart) {
@@ -39,10 +47,17 @@ const addToCart = async (req, res) => {
       (i) => i.product.toString() === productId && i.variantWeight === variantWeight
     );
 
+    const newQuantity = existingIdx > -1 ? cart.items[existingIdx].quantity + qty : qty;
+    if (newQuantity > variant.stock) {
+      return res.status(400).json({
+        message: formatStockErrorMessage(product.name, variantWeight, variant.stock),
+      });
+    }
+
     if (existingIdx > -1) {
-      cart.items[existingIdx].quantity += quantity;
+      cart.items[existingIdx].quantity = newQuantity;
     } else {
-      cart.items.push({ product: productId, variantWeight, quantity });
+      cart.items.push({ product: productId, variantWeight, quantity: newQuantity });
     }
 
     await cart.save();
@@ -57,8 +72,8 @@ const addToCart = async (req, res) => {
 // Update quantity of a specific cart item
 const updateCartItem = async (req, res) => {
   try {
-    const { quantity } = req.body;
-    if (!quantity || quantity < 1) {
+    const qty = parsePositiveInt(req.body.quantity);
+    if (!qty) {
       return res.status(400).json({ message: 'Quantity must be at least 1' });
     }
 
@@ -68,7 +83,19 @@ const updateCartItem = async (req, res) => {
     const item = cart.items.id(req.params.itemId);
     if (!item) return res.status(404).json({ message: 'Cart item not found' });
 
-    item.quantity = quantity;
+    const product = await Product.findById(item.product);
+    const variant = product?.variants?.find((v) => v.weight === item.variantWeight);
+    if (!product || !variant) {
+      return res.status(404).json({ message: 'Product variant not found' });
+    }
+
+    if (variant.stock < 1 || qty > variant.stock) {
+      return res.status(400).json({
+        message: formatStockErrorMessage(product.name, item.variantWeight, variant.stock),
+      });
+    }
+
+    item.quantity = qty;
     await cart.save();
     const populated = await cart.populate('items.product');
     res.json({ message: 'Cart updated', cart: populated });

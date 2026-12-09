@@ -1,6 +1,7 @@
 import { useCart } from '../../context/CartContext.jsx'
 import { useToast } from '../../context/ToastContext.jsx'
 import { getImageUrl } from '../../utils/imageUrl.js'
+import { getCartItemStockIssue } from '../../utils/stockDisplay.js'
 
 /**
  * CartItem — single row in the Cart page.
@@ -14,11 +15,28 @@ export default function CartItem({ item, selected, onToggleSelect }) {
   const imageUrl = getImageUrl(product?.image)
   const variant = product?.variants?.find((v) => v.weight === item.variantWeight)
   const price = variant?.price ?? 0
+  const availableStock = variant?.stock ?? 0
+  const stockIssue = getCartItemStockIssue(item)
+  const atStockLimit = !variant || availableStock < 1 || item.quantity >= availableStock
 
   const handleQtyChange = async (newQty) => {
     if (newQty < 1) return
+    const targetQty =
+      newQty < item.quantity && availableStock >= 1 && newQty > availableStock
+        ? availableStock
+        : newQty
+
+    if (targetQty > item.quantity && atStockLimit) {
+      showToast(
+        availableStock === 1
+          ? `Only 1 left in stock for ${product?.name} (${item.variantWeight})`
+          : `Cannot add more than available stock for ${product?.name} (${item.variantWeight})`,
+        'warning'
+      )
+      return
+    }
     try {
-      await updateItem(item._id, newQty)
+      await updateItem(item._id, targetQty)
     } catch (err) {
       showToast(err.response?.data?.message || 'Failed to update quantity', 'error')
     }
@@ -66,15 +84,48 @@ export default function CartItem({ item, selected, onToggleSelect }) {
         <div className="font-600 truncate" style={{ fontSize: '0.9375rem', marginBottom: 2 }}>
           {product?.name}
         </div>
-        <div className="text-gray" style={{ fontSize: '0.8125rem', marginBottom: 6 }}>
-          {item.variantWeight}
+        <div className="text-gray" style={{ fontSize: '0.8125rem', marginBottom: 6, display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <span>{item.variantWeight}</span>
+          {availableStock === 1 && !stockIssue && (
+            <span className="stock-badge low-stock">Only 1 left</span>
+          )}
         </div>
         {/* Qty controls */}
         <div className="qty-controls">
-          <button className="qty-btn" onClick={() => handleQtyChange(item.quantity - 1)} aria-label="Decrease quantity">−</button>
+          <button
+            className="qty-btn"
+            onClick={() => handleQtyChange(item.quantity - 1)}
+            disabled={item.quantity <= 1}
+            aria-label="Decrease quantity"
+          >
+            −
+          </button>
           <span className="qty-display">{item.quantity}</span>
-          <button className="qty-btn" onClick={() => handleQtyChange(item.quantity + 1)} aria-label="Increase quantity">+</button>
+          <button
+            className="qty-btn"
+            onClick={() => handleQtyChange(item.quantity + 1)}
+            disabled={atStockLimit}
+            aria-label="Increase quantity"
+            title={atStockLimit ? (availableStock === 1 ? 'Only 1 left in stock' : 'Stock limit reached') : 'Increase quantity'}
+          >
+            +
+          </button>
         </div>
+        {stockIssue && (
+          <div style={{ marginTop: 6, fontSize: '0.78125rem', color: 'var(--error)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <span>⚠️ {stockIssue.message}</span>
+            {stockIssue.availableStock >= 1 && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ padding: '0.1rem 0.45rem', height: 'auto', fontSize: '0.75rem', color: 'var(--tea-green-dark)', textDecoration: 'underline' }}
+                onClick={() => handleQtyChange(stockIssue.availableStock)}
+              >
+                {stockIssue.availableStock === 1 ? 'Adjust to 1' : 'Adjust to available'}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Price + Remove */}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../../components/common/Navbar.jsx'
 import Footer from '../../components/common/Footer.jsx'
@@ -8,8 +8,12 @@ import { useCart } from '../../context/CartContext.jsx'
 
 export default function CartPage() {
   const navigate = useNavigate()
-  const { cart, cartLoading } = useCart()
+  const { cart, cartLoading, fetchCart } = useCart()
   const items = cart?.items || []
+
+  useEffect(() => {
+    fetchCart({ silent: true })
+  }, [fetchCart])
 
   // Track which items are selected for "Buy Now"
   const [selectedIds, setSelectedIds] = useState([])

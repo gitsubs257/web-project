@@ -17,21 +17,21 @@ export function CartProvider({ children }) {
   }
 
   /** Fetch cart from backend */
-  const fetchCart = useCallback(async () => {
+  const fetchCart = useCallback(async ({ silent = false } = {}) => {
     if (!isAuthenticated) {
       setCart(null)
       setCartCount(0)
       return
     }
     try {
-      setCartLoading(true)
+      if (!silent) setCartLoading(true)
       const res = await getCart()
       setCart(res.data)
       setCartCount(computeCount(res.data))
     } catch {
       // ignore network errors silently
     } finally {
-      setCartLoading(false)
+      if (!silent) setCartLoading(false)
     }
   }, [isAuthenticated])
 
@@ -53,6 +53,7 @@ export function CartProvider({ children }) {
     const res = await apiUpdateCartItem(itemId, quantity)
     setCart(res.data.cart)
     setCartCount(computeCount(res.data.cart))
+    return res.data
   }
 
   /** Remove an item */

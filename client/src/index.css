@@ -991,6 +991,24 @@ h1, h2, h3, h4, h5, h6 {
   display: inline-block;
   box-shadow: 0 0 6px #16a34a;
 }
+.stock-badge.low-stock {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border: 1px solid #fde68a;
+}
+.low-stock::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d97706;
+  display: inline-block;
+}
+.stock-badge.out-of-stock {
+  background: var(--error-bg);
+  color: var(--error);
+  border: 1px solid #fecaca;
+}
 .add-to-cart-btn {
   width: 100%;
   margin-top: auto;

@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { useCart } from '../../context/CartContext.jsx'
 import { useToast } from '../../context/ToastContext.jsx'
 import { getImageUrl } from '../../utils/imageUrl.js'
+import { getStockBadge } from '../../utils/stockDisplay.js'
 
 /**
  * ProductCard — shown on the home page grid.
@@ -45,7 +46,8 @@ export default function ProductCard({ product }) {
     }
   }
 
-  const isOutOfStock = !selectedVariant || selectedVariant.stock < 1
+  const stockBadge = getStockBadge(selectedVariant, 'In Stock')
+  const isOutOfStock = stockBadge.isOutOfStock
 
   const getBadgeText = (name = '') => {
     if (name.includes('Varam')) return '👑 Signature Reserve'
@@ -132,8 +134,8 @@ export default function ProductCard({ product }) {
         </div>
 
         {/* Stock badge */}
-        <span className={`stock-badge ${isOutOfStock ? 'out-of-stock' : 'in-stock'}`}>
-          {isOutOfStock ? 'Out of Stock' : `In Stock (${selectedVariant.stock})`}
+        <span className={`stock-badge ${stockBadge.statusClass}`}>
+          {stockBadge.label}
         </span>
 
         {/* Add to Cart */}

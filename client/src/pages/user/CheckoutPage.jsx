@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext.jsx'
 import { useCart } from '../../context/CartContext.jsx'
 import { useToast } from '../../context/ToastContext.jsx'
 import { getAddresses, addAddress, createOrder, applyCoupon } from '../../services/api.js'
+import { getCartItemStockIssue } from '../../utils/stockDisplay.js'
 
 const PAYMENT_METHODS = [
   { id: 'COD',      label: 'Cash on Delivery', emoji: '💵', available: true },
@@ -37,7 +38,7 @@ export default function CheckoutPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
-  const { cart, clearCartState } = useCart()
+  const { cart, fetchCart, updateItem, removeItem, clearCartState } = useCart()
   const { showToast } = useToast()
 
   // Get selected item IDs passed from Cart page
@@ -58,9 +59,19 @@ export default function CheckoutPage() {
   const [couponError, setCouponError] = useState('')
   const [applyingCoupon, setApplyingCoupon] = useState(false)
   const [placingOrder, setPlacingOrder] = useState(false)
+  const [stockErrorBanner, setStockErrorBanner] = useState('')
+  const [adjustingItemId, setAdjustingItemId] = useState(null)
 
-  // Compute selected items
+  // Compute selected items and validate against live stock
   const selectedItems = (cart?.items || []).filter((i) => selectedItemIds.includes(i._id))
+  const stockIssues = selectedItems
+    .map((item) => {
+      const issue = getCartItemStockIssue(item)
+      return issue ? { item, ...issue } : null
+    })
+    .filter(Boolean)
+  const hasStockIssues = stockIssues.length > 0
+
   const subtotal = selectedItems.reduce((sum, item) => {
     const variant = item.product?.variants?.find((v) => v.weight === item.variantWeight)
     return sum + (variant?.price || 0) * item.quantity
@@ -75,6 +86,7 @@ export default function CheckoutPage() {
       navigate('/cart')
       return
     }
+    fetchCart({ silent: true })
     fetchAddresses()
   }, [])
 
@@ -117,10 +129,46 @@ export default function CheckoutPage() {
     }
   }
 
-  const handleConfirmAddress = () => {
+  const handleConfirmAddress = async () => {
     if (!shippingAddr) { showToast('Please select a shipping address', 'warning'); return }
     if (!billingSameAsShipping && !billingAddr) { showToast('Please select a billing address', 'warning'); return }
+    setStockErrorBanner('')
+    await fetchCart({ silent: true })
     setStep(2)
+  }
+
+  const handleAdjustStockItem = async (item, newQuantity) => {
+    try {
+      setAdjustingItemId(item._id)
+      await updateItem(item._id, newQuantity)
+      setCouponResult(null)
+      setCouponError('')
+      setStockErrorBanner('')
+      showToast(`Updated ${item.product?.name} (${item.variantWeight}) quantity to ${newQuantity}`, 'success')
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to update quantity', 'error')
+      await fetchCart({ silent: true })
+    } finally {
+      setAdjustingItemId(null)
+    }
+  }
+
+  const handleRemoveStockItem = async (item) => {
+    try {
+      setAdjustingItemId(item._id)
+      await removeItem(item._id)
+      setCouponResult(null)
+      setCouponError('')
+      setStockErrorBanner('')
+      showToast(`Removed ${item.product?.name} from order`, 'info')
+      if (selectedItems.length <= 1) {
+        navigate('/cart')
+      }
+    } catch {
+      showToast('Failed to remove item', 'error')
+    } finally {
+      setAdjustingItemId(null)
+    }
   }
 
   // ── Coupon ────────────────────────────────────────────────────────────────
@@ -142,7 +190,7 @@ export default function CheckoutPage() {
 
   // ── Place Order ───────────────────────────────────────────────────────────
   const handlePlaceOrder = async () => {
-    if (paymentMethod !== 'COD') return // Button is disabled for non-COD
+    if (paymentMethod !== 'COD' || hasStockIssues) return // Button is disabled for non-COD or stock issues
 
     const effectiveBilling = billingSameAsShipping ? shippingAddr : billingAddr
 
@@ -154,6 +202,7 @@ export default function CheckoutPage() {
 
     try {
       setPlacingOrder(true)
+      setStockErrorBanner('')
       const res = await createOrder({
         items: orderItems,
         shippingAddress: shippingAddr,
@@ -164,7 +213,10 @@ export default function CheckoutPage() {
       clearCartState()
       navigate(`/order-success/${res.data.order._id}`)
     } catch (err) {
-      showToast(err.response?.data?.message || 'Failed to place order', 'error')
+      const msg = err.response?.data?.message || 'Failed to place order'
+      setStockErrorBanner(msg)
+      showToast(msg, 'error')
+      await fetchCart({ silent: true })
     } finally {
       setPlacingOrder(false)
     }
@@ -289,6 +341,60 @@ export default function CheckoutPage() {
                 <div className="card">
                   <div className="card-header">💳 Payment Method</div>
                   <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    {(hasStockIssues || stockErrorBanner) && (
+                      <div
+                        className="alert alert-error"
+                        id="payment-stock-alert"
+                        style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}
+                      >
+                        <div style={{ fontWeight: 700 }}>⚠️ Stock Availability Notice</div>
+                        {stockIssues.map((issue) => (
+                          <div
+                            key={issue.item._id}
+                            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', fontSize: '0.875rem' }}
+                          >
+                            <span>{issue.message}</span>
+                            {issue.availableStock >= 1 ? (
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                disabled={adjustingItemId === issue.item._id}
+                                onClick={() => handleAdjustStockItem(issue.item, issue.availableStock)}
+                              >
+                                {adjustingItemId === issue.item._id
+                                  ? 'Updating...'
+                                  : issue.availableStock === 1
+                                  ? 'Adjust to 1'
+                                  : 'Adjust to available'}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                disabled={adjustingItemId === issue.item._id}
+                                onClick={() => handleRemoveStockItem(issue.item)}
+                              >
+                                {adjustingItemId === issue.item._id ? 'Removing...' : 'Remove item'}
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                        {!hasStockIssues && stockErrorBanner && (
+                          <div style={{ fontSize: '0.875rem' }}>{stockErrorBanner}</div>
+                        )}
+                        <div>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            style={{ padding: 0, height: 'auto', textDecoration: 'underline', color: 'inherit' }}
+                            onClick={() => navigate('/cart')}
+                          >
+                            ← Go back to Cart
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     {PAYMENT_METHODS.map((method) => (
                       <label
                         key={method.id}
@@ -398,12 +504,24 @@ export default function CheckoutPage() {
               <div style={{ marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {selectedItems.map((item) => {
                   const variant = item.product?.variants?.find((v) => v.weight === item.variantWeight)
+                  const itemIssue = getCartItemStockIssue(item)
                   return (
-                    <div key={item._id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                      <span style={{ color: 'var(--gray-600)' }}>
-                        {item.product?.name} ({item.variantWeight}) × {item.quantity}
-                      </span>
-                      <span>₹{((variant?.price || 0) * item.quantity).toFixed(0)}</span>
+                    <div key={item._id} style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                        <span style={{ color: 'var(--gray-600)' }}>
+                          {item.product?.name} ({item.variantWeight}) × {item.quantity}
+                        </span>
+                        <span>₹{((variant?.price || 0) * item.quantity).toFixed(0)}</span>
+                      </div>
+                      {itemIssue ? (
+                        <span style={{ fontSize: '0.75rem', color: 'var(--error)', fontWeight: 600 }}>
+                          ⚠️ {itemIssue.message}
+                        </span>
+                      ) : variant?.stock === 1 ? (
+                        <span style={{ fontSize: '0.75rem', color: 'var(--warning)', fontWeight: 600 }}>
+                          Only 1 left in stock
+                        </span>
+                      ) : null}
                     </div>
                   )
                 })}
@@ -430,15 +548,22 @@ export default function CheckoutPage() {
               </div>
 
               {step === 2 && (
-                <button
-                  id="confirm-order-btn"
-                  className="btn btn-brown w-full mt-4"
-                  style={{ justifyContent: 'center' }}
-                  disabled={paymentMethod !== 'COD' || placingOrder}
-                  onClick={handlePlaceOrder}
-                >
-                  {placingOrder ? 'Placing Order...' : '✓ Confirm Order (COD)'}
-                </button>
+                <>
+                  {hasStockIssues && (
+                    <div style={{ fontSize: '0.8rem', color: 'var(--error)', fontWeight: 600, marginTop: '0.75rem', textAlign: 'center' }}>
+                      Adjust item quantity above available stock before confirming order.
+                    </div>
+                  )}
+                  <button
+                    id="confirm-order-btn"
+                    className="btn btn-brown w-full mt-4"
+                    style={{ justifyContent: 'center' }}
+                    disabled={paymentMethod !== 'COD' || placingOrder || hasStockIssues}
+                    onClick={handlePlaceOrder}
+                  >
+                    {placingOrder ? 'Placing Order...' : '✓ Confirm Order (COD)'}
+                  </button>
+                </>
               )}
             </div>
           </div>
