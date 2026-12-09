@@ -84,6 +84,11 @@ export const requestCancelOrder = (id, data) => api.post(`/orders/${id}/cancel-r
 export const getCancellationRequests = () => api.get('/orders/cancellations')
 export const reviewCancellationRequest = (id, data) => api.put(`/orders/${id}/review-cancellation`, data)
 
+// ── Payments (Razorpay) ─────────────────────────────────────────────────────
+export const getPaymentConfig = () => api.get('/payments/config')
+export const createRazorpayOrder = (data) => api.post('/payments/razorpay/create-order', data)
+export const verifyRazorpayPayment = (data) => api.post('/payments/razorpay/verify', data)
+
 // ── Coupons ─────────────────────────────────────────────────────────────────
 export const applyCoupon = (code, orderAmount) => api.post('/coupons/apply', { code, orderAmount })
 export const getAllCoupons = () => api.get('/coupons')

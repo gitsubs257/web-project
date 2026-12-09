@@ -89,7 +89,10 @@ function OrderCard({ order, onCancelClick, onReviewClick, myReviews }) {
               ₹{order.totalAmount.toFixed(0)}
             </strong>
             <span style={{ color: 'var(--gray-400)' }}>•</span>
-            <span style={{ fontSize: '0.8125rem', color: 'var(--gray-600)' }}>{order.paymentMethod}</span>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
+              {order.paymentMethod}
+              {order.paymentStatus === 'Paid' ? ' (Paid)' : ''}
+            </span>
             <span style={{ color: 'var(--gray-400)' }}>•</span>
             <span style={{ fontSize: '0.8125rem', color: 'var(--gray-600)' }}>{order.items?.length || 1} item(s)</span>
           </div>
@@ -254,6 +257,14 @@ function OrderCard({ order, onCancelClick, onReviewClick, myReviews }) {
                 {order.shippingAddress.state}
               </p>
             </>
+          )}
+
+          {order.paymentDetails?.razorpayPaymentId && (
+            <div style={{ marginTop: '0.75rem', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
+              <strong>Razorpay Payment ID:</strong>{' '}
+              <span style={{ fontFamily: 'monospace' }}>{order.paymentDetails.razorpayPaymentId}</span>
+              {order.paymentDetails.isTestMode ? ' (Test Mode)' : ''}
+            </div>
           )}
 
           {/* Cancel Order Action */}

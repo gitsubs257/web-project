@@ -132,7 +132,10 @@ export default function AdminOrders() {
                     </td>
                     <td style={{ fontWeight: 600 }}>₹{order.totalAmount?.toFixed(0)}</td>
                     <td>
-                      <span className="badge badge-gray">{order.paymentMethod}</span>
+                      <span className={`badge ${order.paymentStatus === 'Paid' ? 'badge-green' : 'badge-gray'}`}>
+                        {order.paymentMethod}
+                        {order.paymentStatus === 'Paid' ? ' · Paid' : ''}
+                      </span>
                     </td>
                     <td>
                       <span className={`badge ${STATUS_BADGE[order.status] || 'badge-gray'}`}>
@@ -196,6 +199,13 @@ export default function AdminOrders() {
                             <strong>Ship to: </strong>
                             {order.shippingAddress.fullName}, {order.shippingAddress.doorNo} {order.shippingAddress.street},{' '}
                             {order.shippingAddress.city} — {order.shippingAddress.pincode}
+                          </div>
+                        )}
+                        {order.paymentDetails?.razorpayPaymentId && (
+                          <div style={{ marginTop: '0.45rem', fontSize: '0.8125rem', color: 'var(--gray-600)' }}>
+                            <strong>Razorpay Payment ID: </strong>
+                            <span style={{ fontFamily: 'monospace' }}>{order.paymentDetails.razorpayPaymentId}</span>
+                            {order.paymentDetails.isTestMode ? ' (Test Mode)' : ''}
                           </div>
                         )}
                       </td>

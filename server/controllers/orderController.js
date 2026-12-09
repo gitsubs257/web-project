@@ -1,19 +1,12 @@
 const Order = require('../models/Order');
-const Cart = require('../models/Cart');
 const Product = require('../models/Product');
-const Coupon = require('../models/Coupon');
 const User = require('../models/User');
-const { parsePositiveInt, formatStockErrorMessage } = require('../utils/stockValidation');
-
-/** Roll back previously decremented variant stock counts if checkout fails mid-order. */
-const rollbackStockDeductions = async (entries) => {
-  for (const entry of entries) {
-    await Product.findOneAndUpdate(
-      { _id: entry.productId, 'variants.weight': entry.variantWeight },
-      { $inc: { 'variants.$.stock': entry.quantity } }
-    );
-  }
-};
+const {
+  prepareOrderCheckout,
+  reserveOrderStock,
+  rollbackStockDeductions,
+  removeOrderedItemsFromCart,
+} = require('../utils/orderCheckout');
 
 // ─── POST /api/orders ─────────────────────────────────────────────────────────
 const createOrder = async (req, res) => {
@@ -26,118 +19,24 @@ const createOrder = async (req, res) => {
       couponCode,
     } = req.body;
 
-    if (!items || items.length === 0) {
-      return res.status(400).json({ message: 'No items in order' });
-    }
     if (!shippingAddress) {
       return res.status(400).json({ message: 'Shipping address is required' });
     }
-
-    // Build order items, aggregate per-variant quantities, and compute subtotal
-    let subtotal = 0;
-    const orderItems = [];
-    const aggregatedQuantities = new Map();
-
-    for (const item of items) {
-      const qty = parsePositiveInt(item.quantity);
-      if (!qty) {
-        return res.status(400).json({ message: 'Item quantity must be at least 1' });
-      }
-
-      const product = await Product.findById(item.productId);
-      if (!product) return res.status(404).json({ message: `Product ${item.productId} not found` });
-
-      const variant = product.variants.find((v) => v.weight === item.variantWeight);
-      if (!variant) return res.status(404).json({ message: `Variant ${item.variantWeight} not found` });
-
-      const key = `${product._id.toString()}:${item.variantWeight}`;
-      const existing = aggregatedQuantities.get(key) || {
-        productId: product._id,
-        productName: product.name,
-        variantWeight: item.variantWeight,
-        availableStock: variant.stock,
-        quantity: 0,
-      };
-      existing.quantity += qty;
-      aggregatedQuantities.set(key, existing);
-
-      if (variant.stock < existing.quantity) {
-        return res.status(400).json({
-          message: formatStockErrorMessage(product.name, item.variantWeight, variant.stock),
-        });
-      }
-
-      const lineTotal = variant.price * qty;
-      subtotal += lineTotal;
-
-      orderItems.push({
-        product: product._id,
-        name: product.name,
-        image: product.image,
-        variantWeight: item.variantWeight,
-        price: variant.price,
-        quantity: qty,
-      });
+    if (paymentMethod && paymentMethod !== 'COD') {
+      return res.status(400).json({ message: 'Online payments must be verified via /api/payments/razorpay/verify' });
     }
 
-    // Apply coupon
-    let discount = 0;
-    let appliedCoupon = '';
-    if (couponCode) {
-      const coupon = await Coupon.findOne({ code: couponCode.toUpperCase().trim(), isActive: true });
-      if (coupon && new Date(coupon.expiryDate) >= new Date() && subtotal >= coupon.minOrderValue) {
-        let isEligible = true;
-        if (coupon.firstOrderOnly) {
-          const previousOrdersCount = await Order.countDocuments({
-            user: req.user._id,
-            status: { $ne: 'Cancelled' },
-          });
-          if (previousOrdersCount > 0) {
-            isEligible = false;
-          }
-        }
+    const {
+      orderItems,
+      aggregatedQuantities,
+      subtotal,
+      discount,
+      appliedCoupon,
+      deliveryCharge,
+      totalAmount,
+    } = await prepareOrderCheckout({ items, userId: req.user._id, couponCode });
 
-        if (isEligible) {
-          appliedCoupon = coupon.code;
-          discount =
-            coupon.discountType === 'percent'
-              ? (subtotal * coupon.discountValue) / 100
-              : coupon.discountValue;
-          discount = Math.min(discount, subtotal); // cap at subtotal
-        }
-      }
-    }
-
-    const deliveryCharge = 0; // free delivery for now
-    const totalAmount = subtotal - discount + deliveryCharge;
-
-    // Atomically reserve/reduce stock before creating the order to prevent overselling
-    const decrementedEntries = [];
-    for (const entry of aggregatedQuantities.values()) {
-      const updatedProduct = await Product.findOneAndUpdate(
-        {
-          _id: entry.productId,
-          variants: { $elemMatch: { weight: entry.variantWeight, stock: { $gte: entry.quantity } } },
-        },
-        { $inc: { 'variants.$.stock': -entry.quantity } },
-        { new: true }
-      );
-
-      if (!updatedProduct) {
-        await rollbackStockDeductions(decrementedEntries);
-        const latestProduct = await Product.findById(entry.productId);
-        const latestVariant = latestProduct?.variants?.find((v) => v.weight === entry.variantWeight);
-        return res.status(400).json({
-          message: formatStockErrorMessage(
-            entry.productName,
-            entry.variantWeight,
-            latestVariant?.stock ?? 0
-          ),
-        });
-      }
-
-      decrementedEntries.push(entry);
-    }
+    const decrementedEntries = await reserveOrderStock(aggregatedQuantities);
 
     // Create order (roll back stock if persistence fails)
     let order;
@@ -147,7 +46,8 @@ const createOrder = async (req, res) => {
         items: orderItems,
         shippingAddress,
         billingAddress: billingAddress || shippingAddress,
-        paymentMethod: paymentMethod || 'COD',
+        paymentMethod: 'COD',
+        paymentStatus: 'Pending',
         couponCode: appliedCoupon,
         discount,
         subtotal,
@@ -161,22 +61,11 @@ const createOrder = async (req, res) => {
       throw createErr;
     }
 
-    // Remove ordered items from the user's cart
-    const cart = await Cart.findOne({ user: req.user._id });
-    if (cart) {
-      cart.items = cart.items.filter((cartItem) => {
-        return !items.some(
-          (orderedItem) =>
-            cartItem.product.toString() === String(orderedItem.productId) &&
-            cartItem.variantWeight === orderedItem.variantWeight
-        );
-      });
-      await cart.save();
-    }
+    await removeOrderedItemsFromCart(req.user._id, items);
 
     res.status(201).json({ message: 'Order placed successfully', order });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(error.status || 500).json({ message: error.message || 'Server error', error: error.message });
   }
 };
 

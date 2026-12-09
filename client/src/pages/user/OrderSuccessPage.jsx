@@ -1,10 +1,24 @@
-import { useParams, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import Navbar from '../../components/common/Navbar.jsx'
 import Footer from '../../components/common/Footer.jsx'
+import { getOrderById } from '../../services/api.js'
 
 export default function OrderSuccessPage() {
   const { orderId } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [order, setOrder] = useState(location.state?.order || null)
+
+  useEffect(() => {
+    if (order || !orderId) return
+    getOrderById(orderId)
+      .then((res) => setOrder(res.data))
+      .catch(() => {})
+  }, [order, orderId])
+
+  const isRazorpay = order?.paymentMethod === 'Razorpay'
+  const rzpPaymentId = order?.paymentDetails?.razorpayPaymentId
 
   return (
     <>
@@ -75,12 +89,18 @@ export default function OrderSuccessPage() {
               borderRadius: 'var(--radius-lg)',
               padding: '1.25rem 2rem',
               marginBottom: '2.5rem',
-              maxWidth: 400,
+              maxWidth: 420,
             }}
           >
             <p style={{ color: 'var(--tea-green-dark)', fontWeight: 600, marginBottom: 4 }}>
-              🚚 Cash on Delivery
+              {isRazorpay ? '💳 Paid Online via Razorpay' : '🚚 Cash on Delivery'}
             </p>
+            {isRazorpay && rzpPaymentId && (
+              <p style={{ color: 'var(--gray-700)', fontSize: '0.8125rem', marginBottom: 4 }}>
+                Payment ID: <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{rzpPaymentId}</span>
+                {order?.paymentDetails?.isTestMode ? ' (Test Mode)' : ''}
+              </p>
+            )}
             <p style={{ color: 'var(--gray-600)', fontSize: '0.875rem' }}>
               Your order is being processed. You can track its status in the Orders section.
             </p>

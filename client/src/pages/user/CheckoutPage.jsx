@@ -5,17 +5,17 @@ import Footer from '../../components/common/Footer.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useCart } from '../../context/CartContext.jsx'
 import { useToast } from '../../context/ToastContext.jsx'
-import { getAddresses, addAddress, createOrder, applyCoupon } from '../../services/api.js'
+import {
+  getAddresses,
+  addAddress,
+  createOrder,
+  applyCoupon,
+  getPaymentConfig,
+  createRazorpayOrder,
+  verifyRazorpayPayment,
+} from '../../services/api.js'
 import { getCartItemStockIssue } from '../../utils/stockDisplay.js'
-
-const PAYMENT_METHODS = [
-  { id: 'COD',      label: 'Cash on Delivery', emoji: '💵', available: true },
-  { id: 'Card',     label: 'Credit / Debit Card', emoji: '💳', available: false },
-  { id: 'UPI',      label: 'UPI', emoji: '📱', available: false },
-  { id: 'GooglePay',label: 'Google Pay', emoji: '🔵', available: false },
-  { id: 'PhonePe',  label: 'PhonePe', emoji: '🟣', available: false },
-  { id: 'Paytm',    label: 'Paytm', emoji: '🔵', available: false },
-]
+import { loadRazorpayScript } from '../../utils/loadRazorpay.js'
 
 const EMPTY_ADDRESS = { fullName: '', phone: '', doorNo: '', street: '', area: '', city: '', state: '', pincode: '' }
 
@@ -54,6 +54,7 @@ export default function CheckoutPage() {
   const [addrErrors, setAddrErrors] = useState({})
 
   const [paymentMethod, setPaymentMethod] = useState('COD')
+  const [paymentConfig, setPaymentConfig] = useState({ razorpayEnabled: false, isTestMode: false })
   const [couponCode, setCouponCode] = useState('')
   const [couponResult, setCouponResult] = useState(null)
   const [couponError, setCouponError] = useState('')
@@ -88,6 +89,18 @@ export default function CheckoutPage() {
     }
     fetchCart({ silent: true })
     fetchAddresses()
+    getPaymentConfig()
+      .then((res) => {
+        const cfg = res.data || {}
+        setPaymentConfig({
+          razorpayEnabled: !!cfg.razorpayEnabled,
+          isTestMode: !!cfg.isTestMode,
+        })
+        if (cfg.razorpayEnabled) {
+          setPaymentMethod('Razorpay')
+        }
+      })
+      .catch(() => {})
   }, [])
 
   const fetchAddresses = async () => {
@@ -188,9 +201,24 @@ export default function CheckoutPage() {
     }
   }
 
+  const paymentMethods = [
+    {
+      id: 'Razorpay',
+      label: 'Online Payment (Card / UPI / NetBanking)',
+      emoji: '💳',
+      available: paymentConfig.razorpayEnabled,
+      badge: paymentConfig.razorpayEnabled
+        ? (paymentConfig.isTestMode ? 'Razorpay Test Mode' : 'Razorpay')
+        : 'Keys Required',
+    },
+    { id: 'COD', label: 'Cash on Delivery', emoji: '💵', available: true },
+  ]
+  const isSelectedPaymentAvailable =
+    paymentMethod === 'COD' || (paymentMethod === 'Razorpay' && paymentConfig.razorpayEnabled)
+
   // ── Place Order ───────────────────────────────────────────────────────────
   const handlePlaceOrder = async () => {
-    if (paymentMethod !== 'COD' || hasStockIssues) return // Button is disabled for non-COD or stock issues
+    if (!isSelectedPaymentAvailable || hasStockIssues) return
 
     const effectiveBilling = billingSameAsShipping ? shippingAddr : billingAddr
 
@@ -200,6 +228,91 @@ export default function CheckoutPage() {
       quantity: item.quantity,
     }))
 
+    if (paymentMethod === 'Razorpay') {
+      try {
+        setPlacingOrder(true)
+        setStockErrorBanner('')
+
+        const [, orderRes] = await Promise.all([
+          loadRazorpayScript(),
+          createRazorpayOrder({
+            items: orderItems,
+            shippingAddress: shippingAddr,
+            billingAddress: effectiveBilling,
+            couponCode: couponResult?.code || '',
+          }),
+        ])
+
+        const data = orderRes.data
+        const rzp = new window.Razorpay({
+          key: data.keyId,
+          amount: data.order.amount,
+          currency: data.order.currency || 'INR',
+          name: 'Nethaji Tea Company',
+          description: `Estate Direct Tea (${orderItems.length} item${orderItems.length > 1 ? 's' : ''})`,
+          order_id: data.order.id,
+          prefill: {
+            name: shippingAddr?.fullName || `${user?.firstName || ''} ${user?.lastName || ''}`.trim(),
+            email: user?.email || '',
+            contact: shippingAddr?.phone || user?.phone || '',
+          },
+          notes: {
+            city: shippingAddr?.city || '',
+          },
+          theme: {
+            color: '#1b4d3e',
+          },
+          modal: {
+            ondismiss: () => {
+              setPlacingOrder(false)
+              showToast('Payment window closed', 'info')
+            },
+          },
+          handler: async (response) => {
+            try {
+              const verifyRes = await verifyRazorpayPayment({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                paymentIntentToken: data.paymentIntentToken,
+                items: orderItems,
+                shippingAddress: shippingAddr,
+                billingAddress: effectiveBilling,
+                couponCode: couponResult?.code || '',
+              })
+              clearCartState()
+              navigate(`/order-success/${verifyRes.data.order._id}`, {
+                state: { order: verifyRes.data.order },
+              })
+            } catch (verifyErr) {
+              const msg = verifyErr.response?.data?.message || 'Payment verification failed'
+              setStockErrorBanner(msg)
+              showToast(msg, 'error')
+              await fetchCart({ silent: true })
+            } finally {
+              setPlacingOrder(false)
+            }
+          },
+        })
+
+        rzp.on('payment.failed', (resp) => {
+          const msg = resp?.error?.description || 'Razorpay payment failed'
+          setStockErrorBanner(msg)
+          showToast(msg, 'error')
+          setPlacingOrder(false)
+        })
+
+        rzp.open()
+      } catch (err) {
+        const msg = err.response?.data?.message || err.message || 'Unable to start Razorpay payment'
+        setStockErrorBanner(msg)
+        showToast(msg, 'error')
+        await fetchCart({ silent: true })
+        setPlacingOrder(false)
+      }
+      return
+    }
+
     try {
       setPlacingOrder(true)
       setStockErrorBanner('')
@@ -207,11 +320,13 @@ export default function CheckoutPage() {
         items: orderItems,
         shippingAddress: shippingAddr,
         billingAddress: effectiveBilling,
-        paymentMethod,
+        paymentMethod: 'COD',
         couponCode: couponResult?.code || '',
       })
       clearCartState()
-      navigate(`/order-success/${res.data.order._id}`)
+      navigate(`/order-success/${res.data.order._id}`, {
+        state: { order: res.data.order },
+      })
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to place order'
       setStockErrorBanner(msg)
@@ -395,7 +510,7 @@ export default function CheckoutPage() {
                       </div>
                     )}
 
-                    {PAYMENT_METHODS.map((method) => (
+                    {paymentMethods.map((method) => (
                       <label
                         key={method.id}
                         className={`payment-option ${paymentMethod === method.id ? 'selected' : ''}`}
@@ -411,18 +526,21 @@ export default function CheckoutPage() {
                         />
                         <span style={{ fontSize: '1.25rem' }}>{method.emoji}</span>
                         <span style={{ fontWeight: 500 }}>{method.label}</span>
-                        {!method.available && (
-                          <span className="badge badge-gray" style={{ marginLeft: 'auto', fontSize: '0.7rem' }}>
-                            Unavailable
+                        {method.badge && (
+                          <span
+                            className={`badge ${method.available ? 'badge-green' : 'badge-gray'}`}
+                            style={{ marginLeft: 'auto', fontSize: '0.7rem' }}
+                          >
+                            {method.badge}
                           </span>
                         )}
                       </label>
                     ))}
 
                     {/* Unavailable payment warning */}
-                    {paymentMethod !== 'COD' && (
+                    {!isSelectedPaymentAvailable && (
                       <div className="alert alert-warning" id="payment-unavailable-msg">
-                        ⚠️ This payment method is not available at the moment. Please choose Cash on Delivery.
+                        ⚠️ Razorpay is awaiting test API keys (`RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET`) on the server. Choose Cash on Delivery or configure keys.
                       </div>
                     )}
 
@@ -558,10 +676,12 @@ export default function CheckoutPage() {
                     id="confirm-order-btn"
                     className="btn btn-brown w-full mt-4"
                     style={{ justifyContent: 'center' }}
-                    disabled={paymentMethod !== 'COD' || placingOrder || hasStockIssues}
+                    disabled={!isSelectedPaymentAvailable || placingOrder || hasStockIssues}
                     onClick={handlePlaceOrder}
                   >
-                    {placingOrder ? 'Placing Order...' : '✓ Confirm Order (COD)'}
+                    {placingOrder
+                      ? (paymentMethod === 'Razorpay' ? 'Processing Payment...' : 'Placing Order...')
+                      : (paymentMethod === 'Razorpay' ? `💳 Pay ₹${total.toFixed(0)} with Razorpay` : '✓ Confirm Order (COD)')}
                   </button>
                 </>
               )}
