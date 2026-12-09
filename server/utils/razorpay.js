@@ -1,12 +1,17 @@
 const crypto = require('crypto');
+const path = require('path');
 
 const RAZORPAY_API_BASE = 'https://api.razorpay.com/v1';
 
 /**
  * Read Razorpay credentials from environment variables.
+ * In local dev, lazily reloads server/.env if keys were added after process startup.
  * Uses test mode whenever RAZORPAY_KEY_ID begins with `rzp_test_`.
  */
 const getRazorpayCredentials = () => {
+  if (!process.env.VERCEL && (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET)) {
+    require('dotenv').config({ path: path.join(__dirname, '..', '.env'), override: true });
+  }
   const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
   const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
   return {

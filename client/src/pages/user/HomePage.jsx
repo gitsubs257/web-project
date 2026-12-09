@@ -3,7 +3,12 @@ import Navbar from '../../components/common/Navbar.jsx'
 import Footer from '../../components/common/Footer.jsx'
 import ProductCard from '../../components/user/ProductCard.jsx'
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx'
-import { getProducts } from '../../services/api.js'
+import { getProducts, getFeaturedCoupon } from '../../services/api.js'
+import {
+  DEFAULT_FIRST_ORDER_COUPON,
+  formatCouponDiscountText,
+  formatCouponMinOrderText,
+} from '../../utils/couponFormat.js'
 
 export default function HomePage() {
   const [products, setProducts] = useState([])
@@ -11,6 +16,7 @@ export default function HomePage() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
+  const [featuredCoupon, setFeaturedCoupon] = useState(DEFAULT_FIRST_ORDER_COUPON)
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -24,6 +30,13 @@ export default function HomePage() {
       }
     }
     fetchProducts()
+    getFeaturedCoupon()
+      .then((res) => {
+        if ('coupon' in (res.data || {})) {
+          setFeaturedCoupon(res.data.coupon)
+        }
+      })
+      .catch(() => {})
   }, [])
 
   // Derive categories from products
@@ -452,11 +465,13 @@ export default function HomePage() {
               <p style={{ color: 'var(--gray-600)', maxWidth: 540, margin: '0 auto', fontSize: '0.95rem' }}>
                 Experience the finest estate-fresh teas delivered to your door. Apply our welcome coupon at checkout for instant savings.
               </p>
-              <div>
-                <span className="vip-coupon-pill">
-                  <span>🏷️</span> 1st Purchase Code: <strong>FIRST15</strong> (15% OFF on ₹150+)
-                </span>
-              </div>
+              {featuredCoupon && (
+                <div>
+                  <span className="vip-coupon-pill">
+                    <span>🏷️</span> 1st Purchase Code: <strong>{featuredCoupon.code}</strong> ({formatCouponDiscountText(featuredCoupon)}{formatCouponMinOrderText(featuredCoupon)})
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </section>

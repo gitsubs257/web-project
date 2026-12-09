@@ -9,6 +9,7 @@ import {
   getAddresses,
   addAddress,
   createOrder,
+  getFeaturedCoupon,
   applyCoupon,
   getPaymentConfig,
   createRazorpayOrder,
@@ -16,6 +17,11 @@ import {
 } from '../../services/api.js'
 import { getCartItemStockIssue } from '../../utils/stockDisplay.js'
 import { loadRazorpayScript } from '../../utils/loadRazorpay.js'
+import {
+  DEFAULT_FIRST_ORDER_COUPON,
+  formatCouponDiscountText,
+  formatCouponMinOrderText,
+} from '../../utils/couponFormat.js'
 
 const EMPTY_ADDRESS = { fullName: '', phone: '', doorNo: '', street: '', area: '', city: '', state: '', pincode: '' }
 
@@ -55,6 +61,7 @@ export default function CheckoutPage() {
 
   const [paymentMethod, setPaymentMethod] = useState('COD')
   const [paymentConfig, setPaymentConfig] = useState({ razorpayEnabled: false, isTestMode: false })
+  const [featuredCoupon, setFeaturedCoupon] = useState(DEFAULT_FIRST_ORDER_COUPON)
   const [couponCode, setCouponCode] = useState('')
   const [couponResult, setCouponResult] = useState(null)
   const [couponError, setCouponError] = useState('')
@@ -98,6 +105,13 @@ export default function CheckoutPage() {
         })
         if (cfg.razorpayEnabled) {
           setPaymentMethod('Razorpay')
+        }
+      })
+      .catch(() => {})
+    getFeaturedCoupon()
+      .then((res) => {
+        if ('coupon' in (res.data || {})) {
+          setFeaturedCoupon(res.data.coupon)
         }
       })
       .catch(() => {})
@@ -185,13 +199,14 @@ export default function CheckoutPage() {
   }
 
   // ── Coupon ────────────────────────────────────────────────────────────────
-  const handleApplyCoupon = async () => {
-    if (!couponCode.trim()) return
+  const applyCouponByCode = async (rawCode) => {
+    const trimmed = String(rawCode || '').trim()
+    if (!trimmed) return
     setCouponError('')
     setCouponResult(null)
     setApplyingCoupon(true)
     try {
-      const res = await applyCoupon(couponCode.trim(), subtotal)
+      const res = await applyCoupon(trimmed, subtotal)
       setCouponResult(res.data.coupon)
       showToast(`Coupon applied! ₹${res.data.coupon.discount.toFixed(0)} off`, 'success')
     } catch (err) {
@@ -200,6 +215,8 @@ export default function CheckoutPage() {
       setApplyingCoupon(false)
     }
   }
+
+  const handleApplyCoupon = () => applyCouponByCode(couponCode)
 
   const paymentMethods = [
     {
@@ -540,7 +557,7 @@ export default function CheckoutPage() {
                     {/* Unavailable payment warning */}
                     {!isSelectedPaymentAvailable && (
                       <div className="alert alert-warning" id="payment-unavailable-msg">
-                        ⚠️ Razorpay is awaiting test API keys (`RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET`) on the server. Choose Cash on Delivery or configure keys.
+                        ⚠️ Razorpay is awaiting test API keys (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET) on the server. Choose Cash on Delivery or configure keys.
                       </div>
                     )}
 
@@ -549,37 +566,44 @@ export default function CheckoutPage() {
                     <h3 style={{ fontWeight: 600, fontSize: '0.9375rem', marginBottom: '0.25rem' }}>🏷️ Coupon Code</h3>
 
                     {/* 1st Purchase Offer Banner */}
-                    <div
-                      style={{
-                        background: '#fefce8',
-                        border: '1px dashed #ca8a04',
-                        borderRadius: 6,
-                        padding: '0.6rem 0.8rem',
-                        marginBottom: '0.75rem',
-                        fontSize: '0.8125rem',
-                        color: '#854d0e',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                      }}
-                    >
-                      <div>
-                        <span>✨ <strong>1st Purchase Offer:</strong> Get <strong>15% OFF</strong> on orders above ₹150 with code <strong>FIRST15</strong></span>
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        style={{ color: '#ca8a04', fontWeight: 700, padding: '0.2rem 0.5rem', height: 'auto', textDecoration: 'underline' }}
-                        onClick={() => {
-                          setCouponCode('FIRST15');
-                          setCouponError('');
-                          setCouponResult(null);
+                    {featuredCoupon && (
+                      <div
+                        style={{
+                          background: '#fefce8',
+                          border: '1px dashed #ca8a04',
+                          borderRadius: 6,
+                          padding: '0.6rem 0.8rem',
+                          marginBottom: '0.75rem',
+                          fontSize: '0.8125rem',
+                          color: '#854d0e',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '0.5rem',
                         }}
                       >
-                        Use Code
-                      </button>
-                    </div>
+                        <div>
+                          <span>
+                            ✨ <strong>1st Purchase Offer:</strong> Get{' '}
+                            <strong>{formatCouponDiscountText(featuredCoupon)}</strong>
+                            {formatCouponMinOrderText(featuredCoupon, true)} with code{' '}
+                            <strong>{featuredCoupon.code}</strong>
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          style={{ color: '#ca8a04', fontWeight: 700, padding: '0.2rem 0.5rem', height: 'auto', textDecoration: 'underline', flexShrink: 0 }}
+                          disabled={applyingCoupon}
+                          onClick={() => {
+                            setCouponCode(featuredCoupon.code)
+                            applyCouponByCode(featuredCoupon.code)
+                          }}
+                        >
+                          Use Code
+                        </button>
+                      </div>
+                    )}
 
                     <div className="coupon-row">
                       <input

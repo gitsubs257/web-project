@@ -1,43 +1,43 @@
 const Coupon = require('../models/Coupon');
-const Order = require('../models/Order');
+const { validateAndCalculateCoupon } = require('../utils/couponValidation');
+
+// ─── GET /api/coupons/featured ────────────────────────────────────────────────
+const getFeaturedCoupon = async (req, res) => {
+  try {
+    const now = new Date();
+    const coupon = await Coupon.findOne({
+      isActive: true,
+      firstOrderOnly: true,
+      expiryDate: { $gte: now },
+    }).sort({ updatedAt: -1 });
+
+    if (!coupon) {
+      return res.json({ coupon: null });
+    }
+
+    res.json({
+      coupon: {
+        code: coupon.code,
+        discountType: coupon.discountType,
+        discountValue: coupon.discountValue,
+        minOrderValue: coupon.minOrderValue,
+        firstOrderOnly: coupon.firstOrderOnly,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
 
 // ─── POST /api/coupons/apply ──────────────────────────────────────────────────
 const applyCoupon = async (req, res) => {
   try {
     const { code, orderAmount } = req.body;
-    if (!code) return res.status(400).json({ message: 'Coupon code is required' });
-
-    const coupon = await Coupon.findOne({ code: code.toUpperCase().trim() });
-
-    if (!coupon) return res.status(404).json({ message: 'Invalid coupon code' });
-    if (!coupon.isActive) return res.status(400).json({ message: 'This coupon is no longer active' });
-    if (new Date(coupon.expiryDate) < new Date()) return res.status(400).json({ message: 'This coupon has expired' });
-    if (orderAmount < coupon.minOrderValue) {
-      return res.status(400).json({
-        message: `Minimum order value of ₹${coupon.minOrderValue} required for this coupon`,
-      });
-    }
-
-    // Check first-order restriction
-    if (coupon.firstOrderOnly) {
-      if (!req.user) {
-        return res.status(401).json({ message: 'Please login to use this coupon' });
-      }
-      const previousOrdersCount = await Order.countDocuments({
-        user: req.user._id,
-        status: { $ne: 'Cancelled' },
-      });
-      if (previousOrdersCount > 0) {
-        return res.status(400).json({
-          message: 'This coupon is valid only on your 1st purchase',
-        });
-      }
-    }
-
-    const discount =
-      coupon.discountType === 'percent'
-        ? Math.min((orderAmount * coupon.discountValue) / 100, orderAmount)
-        : Math.min(coupon.discountValue, orderAmount);
+    const { coupon, discount } = await validateAndCalculateCoupon({
+      code,
+      userId: req.user?._id,
+      orderAmount: Number(orderAmount) || 0,
+    });
 
     res.json({
       message: 'Coupon applied successfully',
@@ -45,12 +45,13 @@ const applyCoupon = async (req, res) => {
         code: coupon.code,
         discountType: coupon.discountType,
         discountValue: coupon.discountValue,
+        minOrderValue: coupon.minOrderValue,
         discount,
         firstOrderOnly: coupon.firstOrderOnly,
       },
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(error.status || 500).json({ message: error.message || 'Server error', error: error.message });
   }
 };
 
@@ -131,4 +132,4 @@ const toggleCoupon = async (req, res) => {
   }
 };
 
-module.exports = { applyCoupon, getAllCoupons, createCoupon, updateCoupon, deleteCoupon, toggleCoupon };
+module.exports = { getFeaturedCoupon, applyCoupon, getAllCoupons, createCoupon, updateCoupon, deleteCoupon, toggleCoupon };

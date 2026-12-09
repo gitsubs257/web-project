@@ -90,6 +90,7 @@ export const createRazorpayOrder = (data) => api.post('/payments/razorpay/create
 export const verifyRazorpayPayment = (data) => api.post('/payments/razorpay/verify', data)
 
 // ── Coupons ─────────────────────────────────────────────────────────────────
+export const getFeaturedCoupon = () => api.get('/coupons/featured')
 export const applyCoupon = (code, orderAmount) => api.post('/coupons/apply', { code, orderAmount })
 export const getAllCoupons = () => api.get('/coupons')
 export const createCoupon = (data) => api.post('/coupons', data)

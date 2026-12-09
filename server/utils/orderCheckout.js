@@ -1,8 +1,7 @@
 const Cart = require('../models/Cart');
-const Coupon = require('../models/Coupon');
-const Order = require('../models/Order');
 const Product = require('../models/Product');
 const { parsePositiveInt, formatStockErrorMessage } = require('./stockValidation');
+const { validateAndCalculateCoupon } = require('./couponValidation');
 
 const createHttpError = (status, message) => {
   const err = new Error(message);
@@ -70,29 +69,14 @@ const prepareOrderCheckout = async ({ items, userId, couponCode }) => {
 
   let discount = 0;
   let appliedCoupon = '';
-  if (couponCode) {
-    const coupon = await Coupon.findOne({ code: couponCode.toUpperCase().trim(), isActive: true });
-    if (coupon && new Date(coupon.expiryDate) >= new Date() && subtotal >= coupon.minOrderValue) {
-      let isEligible = true;
-      if (coupon.firstOrderOnly) {
-        const previousOrdersCount = await Order.countDocuments({
-          user: userId,
-          status: { $ne: 'Cancelled' },
-        });
-        if (previousOrdersCount > 0) {
-          isEligible = false;
-        }
-      }
-
-      if (isEligible) {
-        appliedCoupon = coupon.code;
-        discount =
-          coupon.discountType === 'percent'
-            ? (subtotal * coupon.discountValue) / 100
-            : coupon.discountValue;
-        discount = Math.min(discount, subtotal);
-      }
-    }
+  if (couponCode && String(couponCode).trim()) {
+    const { coupon, discount: validatedDiscount } = await validateAndCalculateCoupon({
+      code: couponCode,
+      userId,
+      orderAmount: subtotal,
+    });
+    appliedCoupon = coupon.code;
+    discount = validatedDiscount;
   }
 
   const deliveryCharge = 0;

@@ -3,6 +3,7 @@ const router = express.Router();
 const authMiddleware = require('../middleware/authMiddleware');
 const adminMiddleware = require('../middleware/adminMiddleware');
 const {
+  getFeaturedCoupon,
   applyCoupon,
   getAllCoupons,
   createCoupon,
@@ -10,6 +11,9 @@ const {
   deleteCoupon,
   toggleCoupon,
 } = require('../controllers/couponController');
+
+// Public: featured first-purchase offer banner
+router.get('/featured', getFeaturedCoupon);
 
 // User: apply coupon (requires login)
 router.post('/apply', authMiddleware, applyCoupon);
