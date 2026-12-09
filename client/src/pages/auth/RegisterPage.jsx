@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { checkEmail, register } from '../../services/api.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useToast } from '../../context/ToastContext.jsx'
+import GoogleSignInButton from '../../components/auth/GoogleSignInButton.jsx'
 
 /**
  * Multi-step Registration:
@@ -156,6 +157,8 @@ export default function RegisterPage() {
               </button>
             </form>
 
+            <GoogleSignInButton text={emailExists ? 'signin_with' : 'signup_with'} />
+
             <div className="auth-footer">
               Already have an account?{' '}
               <Link to="/login" id="go-to-login">Sign In</Link>
@@ -248,6 +251,8 @@ export default function RegisterPage() {
                 {loading ? 'Creating Account...' : 'Create Account'}
               </button>
             </form>
+
+            <GoogleSignInButton text="signup_with" />
 
             <div className="auth-footer">
               Already have an account?{' '}

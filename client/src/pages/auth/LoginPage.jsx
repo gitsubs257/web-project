@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
+import axios from 'axios'
 import { login as apiLogin } from '../../services/api.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useToast } from '../../context/ToastContext.jsx'
+import GoogleSignInButton from '../../components/auth/GoogleSignInButton.jsx'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -13,12 +15,43 @@ export default function LoginPage() {
   const successMessage = location.state?.successMessage || ''
 
   useEffect(() => {
+    const hash = window.location.hash || ''
+    const hashMatch = hash.match(/google_token=([^&]+)/)
+    const searchParams = new URLSearchParams(window.location.search)
+    const googleError = searchParams.get('googleError')
+
+    if (googleError) {
+      showToast(googleError, 'error')
+      window.history.replaceState(null, '', window.location.pathname)
+      return
+    }
+
+    if (hashMatch) {
+      const token = decodeURIComponent(hashMatch[1])
+      window.history.replaceState(null, '', window.location.pathname)
+      axios
+        .get('/api/user/profile', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        .then((res) => {
+          const user = res.data
+          loginUser({ token, user })
+          showToast(`Welcome, ${user.firstName}!`, 'success')
+          navigate(user.role === 'admin' ? '/admin/dashboard' : '/', { replace: true })
+        })
+        .catch(() => {
+          showToast('Failed to complete Google sign-in', 'error')
+        })
+      return
+    }
+
     if (!authLoading && isAuthenticated) {
       navigate(isAdmin ? '/admin/dashboard' : '/', { replace: true })
     }
-  }, [authLoading, isAuthenticated, isAdmin, navigate])
+  }, [authLoading, isAuthenticated, isAdmin, loginUser, navigate, showToast])
 
   const [form, setForm] = useState({ email: '', password: '' })
+  const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
 
@@ -98,16 +131,49 @@ export default function LoginPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label" htmlFor="login-password">Password</label>
-            <input
-              id="login-password"
-              type="password"
-              className={`form-input${errors.password ? ' error' : ''}`}
-              placeholder="••••••••"
-              value={form.password}
-              onChange={(e) => { setForm((p) => ({ ...p, password: e.target.value })); setErrors({}) }}
-              autoComplete="current-password"
-            />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label className="form-label" htmlFor="login-password">Password</label>
+              <Link
+                to="/forgot-password"
+                id="forgot-password-link"
+                style={{ fontSize: '0.8125rem', color: 'var(--tea-green)', fontWeight: 600, textDecoration: 'none' }}
+              >
+                Forgot password?
+              </Link>
+            </div>
+            <div style={{ position: 'relative' }}>
+              <input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                className={`form-input${errors.password ? ' error' : ''}`}
+                placeholder="••••••••"
+                value={form.password}
+                onChange={(e) => { setForm((p) => ({ ...p, password: e.target.value })); setErrors({}) }}
+                autoComplete="current-password"
+                style={{ paddingRight: '3.75rem' }}
+              />
+              <button
+                type="button"
+                id="toggle-login-password"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                style={{
+                  position: 'absolute',
+                  right: '0.75rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  color: 'var(--tea-green)',
+                  padding: '0.2rem 0.35rem',
+                }}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
             {errors.password && <span className="form-error">{errors.password}</span>}
           </div>
 
@@ -121,6 +187,8 @@ export default function LoginPage() {
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
+
+        <GoogleSignInButton text="signin_with" />
 
         <div className="auth-footer">
           Don't have an account?{' '}

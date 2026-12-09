@@ -15,14 +15,17 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Global response interceptor: auto-logout on 401
+// Global response interceptor: auto-logout on 401 (except auth endpoints)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const isAuthRequest = error.config?.url?.includes('/auth/')
+    if (error.response?.status === 401 && !isAuthRequest) {
       localStorage.removeItem('ntc_token')
       localStorage.removeItem('ntc_user')
-      window.location.href = '/login'
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }
@@ -32,6 +35,10 @@ api.interceptors.response.use(
 export const checkEmail = (email) => api.post('/auth/check-email', { email })
 export const register = (data) => api.post('/auth/register', data)
 export const login = (data) => api.post('/auth/login', data)
+export const getGoogleConfig = () => api.get('/auth/google-config')
+export const googleLogin = (credential) => api.post('/auth/google', { credential })
+export const forgotPassword = (email) => api.post('/auth/forgot-password', { email })
+export const resetPassword = (token, password) => api.post(`/auth/reset-password/${token}`, { password })
 
 // ── User ────────────────────────────────────────────────────────────────────
 export const getProfile = () => api.get('/user/profile')
