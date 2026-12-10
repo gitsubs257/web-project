@@ -434,9 +434,11 @@ function CancelOrderModal({ order, onClose, onSuccess }) {
 }
 
 export default function OrdersPage() {
+  const { showToast } = useToast()
   const [orders, setOrders] = useState([])
   const [myReviews, setMyReviews] = useState({})
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [tab, setTab] = useState('current')
   const [selectedCancelOrder, setSelectedCancelOrder] = useState(null)
   const [reviewTarget, setReviewTarget] = useState({
@@ -471,6 +473,20 @@ export default function OrdersPage() {
   useEffect(() => {
     fetchOrders()
   }, [])
+
+  const handleRefreshTracking = async () => {
+    if (refreshing || loading) return
+    try {
+      setRefreshing(true)
+      const ordersRes = await getMyOrders({ _t: Date.now() })
+      setOrders(ordersRes.data || [])
+      showToast('Order tracking updated', 'success')
+    } catch {
+      showToast('Failed to refresh order tracking', 'error')
+    } finally {
+      setRefreshing(false)
+    }
+  }
 
   const handleOrderUpdate = (updatedOrder) => {
     setOrders((prev) =>
@@ -525,34 +541,50 @@ export default function OrdersPage() {
             </div>
           </div>
 
-          {/* Tabs */}
-          <div className="order-tabs" role="tablist">
+          {/* Tabs + Order Tracking Refresh */}
+          <div className="order-tabs-bar">
+            <div className="order-tabs" role="tablist">
+              <button
+                id="tab-current"
+                role="tab"
+                aria-selected={tab === 'current'}
+                className={`order-tab ${tab === 'current' ? 'active' : ''}`}
+                onClick={() => setTab('current')}
+              >
+                Current & Dispatched ({currentOrders.length})
+              </button>
+              <button
+                id="tab-delivered"
+                role="tab"
+                aria-selected={tab === 'old'}
+                className={`order-tab ${tab === 'old' ? 'active' : ''}`}
+                onClick={() => setTab('old')}
+              >
+                Delivered ({deliveredOrders.length})
+              </button>
+              <button
+                id="tab-failed"
+                role="tab"
+                aria-selected={tab === 'failed'}
+                className={`order-tab ${tab === 'failed' ? 'active' : ''}`}
+                onClick={() => setTab('failed')}
+              >
+                Cancelled / Returned ({failedOrders.length})
+              </button>
+            </div>
             <button
-              id="tab-current"
-              role="tab"
-              aria-selected={tab === 'current'}
-              className={`order-tab ${tab === 'current' ? 'active' : ''}`}
-              onClick={() => setTab('current')}
+              id="refresh-orders-btn"
+              type="button"
+              className={`orders-refresh-btn${refreshing ? ' spinning' : ''}`}
+              onClick={handleRefreshTracking}
+              disabled={refreshing || loading}
+              aria-label="Refresh order tracking"
+              title="Refresh order tracking"
             >
-              Current & Dispatched ({currentOrders.length})
-            </button>
-            <button
-              id="tab-delivered"
-              role="tab"
-              aria-selected={tab === 'old'}
-              className={`order-tab ${tab === 'old' ? 'active' : ''}`}
-              onClick={() => setTab('old')}
-            >
-              Delivered ({deliveredOrders.length})
-            </button>
-            <button
-              id="tab-failed"
-              role="tab"
-              aria-selected={tab === 'failed'}
-              className={`order-tab ${tab === 'failed' ? 'active' : ''}`}
-              onClick={() => setTab('failed')}
-            >
-              Cancelled / Returned ({failedOrders.length})
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
             </button>
           </div>
 

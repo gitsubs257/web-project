@@ -1464,11 +1464,20 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ── Orders ── */
-.order-tabs {
+.order-tabs-bar {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
   border-bottom: 2px solid var(--gray-200);
   margin-bottom: 1.5rem;
+}
+.order-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: -2px;
+  flex: 1;
+  min-width: 0;
 }
 .order-tab {
   padding: 0.625rem 1.25rem;
@@ -1479,13 +1488,38 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--gray-500);
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  margin-bottom: -2px;
   transition: all var(--transition-fast);
 }
 .order-tab.active {
   color: var(--tea-green);
   border-bottom-color: var(--tea-green);
   font-weight: 600;
+}
+.orders-refresh-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(197, 155, 39, 0.35);
+  background: var(--white);
+  color: var(--tea-green-dark);
+  cursor: pointer;
+  margin-bottom: 4px;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+.orders-refresh-btn:hover:not(:disabled) {
+  background: var(--tea-green-pale);
+  border-color: var(--tea-green);
+}
+.orders-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.orders-refresh-btn.spinning svg {
+  animation: spin 0.75s linear infinite;
 }
 
 /* ── Tracking Timeline ── */
@@ -2098,7 +2132,6 @@ h1, h2, h3, h4, h5, h6 {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     gap: 0.5rem;
-    padding-bottom: 0.5rem;
     scrollbar-width: none;
   }
   .order-tab {

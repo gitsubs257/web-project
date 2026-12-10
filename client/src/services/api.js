@@ -75,7 +75,7 @@ export const clearCart = () => api.delete('/cart/clear')
 
 // ── Orders ──────────────────────────────────────────────────────────────────
 export const createOrder = (data) => api.post('/orders', data)
-export const getMyOrders = () => api.get('/orders/my')
+export const getMyOrders = (params) => api.get('/orders/my', { params })
 export const getOrderById = (id) => api.get(`/orders/${id}`)
 export const getAllOrdersAdmin = () => api.get('/orders/all')
 export const updateOrderStatus = (id, status) => api.put(`/orders/${id}/status`, { status })
