@@ -1,12 +1,15 @@
 const Order = require('../models/Order');
-const Product = require('../models/Product');
 const User = require('../models/User');
 const {
   prepareOrderCheckout,
+  aggregateOrderItemQuantities,
   reserveOrderStock,
+  restockOrderItems,
   rollbackStockDeductions,
   removeOrderedItemsFromCart,
 } = require('../utils/orderCheckout');
+
+const INACTIVE_ORDER_STATUSES = ['Cancelled', 'Failed'];
 
 // ─── POST /api/orders ─────────────────────────────────────────────────────────
 const createOrder = async (req, res) => {
@@ -118,13 +121,64 @@ const updateOrderStatus = async (req, res) => {
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
 
+    const prevStatus = order.status;
+    if (prevStatus === status) {
+      return res.json({ message: 'Order status updated', order });
+    }
+
+    const wasInactive = INACTIVE_ORDER_STATUSES.includes(prevStatus);
+    const willBeInactive = INACTIVE_ORDER_STATUSES.includes(status);
+
+    // Active -> Cancelled/Failed: atomically claim restock once and return items to inventory
+    if (!wasInactive && willBeInactive) {
+      const setFields = { status, stockRestored: true };
+      if (status === 'Cancelled' && order.cancellationRequest?.status === 'Pending') {
+        setFields['cancellationRequest.status'] = 'Approved';
+        setFields['cancellationRequest.adminComment'] = 'Cancelled by admin';
+        setFields['cancellationRequest.reviewedAt'] = new Date();
+      }
+
+      const claimed = await Order.findOneAndUpdate(
+        {
+          _id: req.params.id,
+          status: { $nin: INACTIVE_ORDER_STATUSES },
+          stockRestored: { $ne: true },
+        },
+        {
+          $set: setFields,
+          $push: { statusHistory: { status, updatedAt: new Date() } },
+        },
+        { new: true }
+      );
+
+      if (claimed) {
+        await restockOrderItems(claimed.items);
+        return res.json({ message: 'Order status updated and stock restored', order: claimed });
+      }
+
+      // Already marked inactive/restored concurrently; just reflect requested inactive status
+      const latest = await Order.findById(req.params.id);
+      if (latest && latest.status !== status) {
+        latest.status = status;
+        latest.statusHistory.push({ status, updatedAt: new Date() });
+        await latest.save();
+      }
+      return res.json({ message: 'Order status updated', order: latest || order });
+    }
+
+    // Cancelled/Failed -> Active: re-reserve stock if it had previously been restored
+    if (wasInactive && !willBeInactive && order.stockRestored) {
+      await reserveOrderStock(aggregateOrderItemQuantities(order.items));
+      order.stockRestored = false;
+    }
+
     order.status = status;
     order.statusHistory.push({ status, updatedAt: new Date() });
     await order.save();
 
     res.json({ message: 'Order status updated', order });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    res.status(error.status || 500).json({ message: error.message || 'Server error', error: error.message });
   }
 };
 
@@ -204,33 +258,74 @@ const reviewCancellationRequest = async (req, res) => {
       return res.status(400).json({ message: 'No cancellation request found for this order' });
     }
 
-    if (action === 'approve') {
-      order.status = 'Cancelled';
-      order.cancellationRequest.status = 'Approved';
-      order.cancellationRequest.adminComment = comment ? comment.trim() : 'Approved by admin';
-      order.cancellationRequest.reviewedAt = new Date();
-      order.statusHistory.push({ status: 'Cancelled (Request Approved)', updatedAt: new Date() });
-
-      // Restock items
-      for (const item of order.items) {
-        if (item.product) {
-          await Product.updateOne(
-            { _id: item.product, 'variants.weight': item.variantWeight },
-            { $inc: { 'variants.$.stock': item.quantity } }
-          );
-        }
-      }
-    } else {
-      order.cancellationRequest.status = 'Rejected';
-      order.cancellationRequest.adminComment = comment ? comment.trim() : 'Rejected by admin';
-      order.cancellationRequest.reviewedAt = new Date();
-      order.statusHistory.push({ status: 'Cancellation Request Rejected', updatedAt: new Date() });
+    if (order.cancellationRequest.status !== 'Pending') {
+      return res.status(400).json({
+        message: `Cancellation request has already been ${order.cancellationRequest.status.toLowerCase()}`,
+      });
     }
 
-    await order.save();
+    const shouldRestock = !order.stockRestored && !INACTIVE_ORDER_STATUSES.includes(order.status);
+
+    if (action === 'approve') {
+      const updatedOrder = await Order.findOneAndUpdate(
+        {
+          _id: req.params.id,
+          'cancellationRequest.status': 'Pending',
+        },
+        {
+          $set: {
+            status: 'Cancelled',
+            stockRestored: true,
+            'cancellationRequest.status': 'Approved',
+            'cancellationRequest.adminComment': comment ? comment.trim() : 'Approved by admin',
+            'cancellationRequest.reviewedAt': new Date(),
+          },
+          $push: {
+            statusHistory: { status: 'Cancelled (Request Approved)', updatedAt: new Date() },
+          },
+        },
+        { new: true }
+      ).populate('user', 'firstName lastName email');
+
+      if (!updatedOrder) {
+        return res.status(400).json({ message: 'Cancellation request has already been reviewed' });
+      }
+
+      if (shouldRestock) {
+        await restockOrderItems(updatedOrder.items);
+      }
+
+      return res.json({
+        message: 'Cancellation request approved and order cancelled',
+        order: updatedOrder,
+      });
+    }
+
+    const rejectedOrder = await Order.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        'cancellationRequest.status': 'Pending',
+      },
+      {
+        $set: {
+          'cancellationRequest.status': 'Rejected',
+          'cancellationRequest.adminComment': comment ? comment.trim() : 'Rejected by admin',
+          'cancellationRequest.reviewedAt': new Date(),
+        },
+        $push: {
+          statusHistory: { status: 'Cancellation Request Rejected', updatedAt: new Date() },
+        },
+      },
+      { new: true }
+    ).populate('user', 'firstName lastName email');
+
+    if (!rejectedOrder) {
+      return res.status(400).json({ message: 'Cancellation request has already been reviewed' });
+    }
+
     res.json({
-      message: `Cancellation request ${action === 'approve' ? 'approved and order cancelled' : 'rejected'}`,
-      order,
+      message: 'Cancellation request rejected',
+      order: rejectedOrder,
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

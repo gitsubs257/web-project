@@ -67,6 +67,7 @@ const orderSchema = new mongoose.Schema(
     deliveryCharge:      { type: Number, default: 0 },
     totalAmount:         { type: Number, required: true },
     status:              { type: String, enum: ORDER_STATUSES, default: 'Processing' },
+    stockRestored:       { type: Boolean, default: false },
     statusHistory:       [statusHistorySchema],
     cancellationRequest: { type: cancellationRequestSchema, default: () => ({ isRequested: false, status: 'None' }) },
   },

@@ -93,15 +93,43 @@ const prepareOrderCheckout = async ({ items, userId, couponCode }) => {
   };
 };
 
-/** Roll back previously decremented variant stock counts if checkout fails mid-order. */
-const rollbackStockDeductions = async (entries) => {
-  for (const entry of entries) {
+/**
+ * Aggregate item quantities per `(productId, variantWeight)` for stock reservation or restocking.
+ * Accepts either checkout payload items (`productId`) or persisted order items (`product`).
+ */
+const aggregateOrderItemQuantities = (items) => {
+  const aggregated = new Map();
+  for (const item of Array.isArray(items) ? items : []) {
+    const productId = item.product?._id || item.product || item.productId;
+    const qty = Number(item.quantity) || 0;
+    if (!productId || !item.variantWeight || qty < 1) continue;
+
+    const key = `${String(productId)}:${item.variantWeight}`;
+    const existing = aggregated.get(key) || {
+      productId,
+      productName: item.name || item.productName || 'Product',
+      variantWeight: item.variantWeight,
+      quantity: 0,
+    };
+    existing.quantity += qty;
+    aggregated.set(key, existing);
+  }
+  return aggregated;
+};
+
+/** Restore variant stock counts for cancelled/failed orders or rolled-back checkouts. */
+const restockOrderItems = async (items) => {
+  const aggregated = aggregateOrderItemQuantities(items);
+  for (const entry of aggregated.values()) {
     await Product.findOneAndUpdate(
       { _id: entry.productId, 'variants.weight': entry.variantWeight },
       { $inc: { 'variants.$.stock': entry.quantity } }
     );
   }
 };
+
+/** Roll back previously decremented variant stock counts if checkout fails mid-order. */
+const rollbackStockDeductions = async (entries) => restockOrderItems(entries);
 
 /**
  * Atomically reserve/decrement stock for all aggregated order items before persisting an order.
@@ -151,7 +179,9 @@ const removeOrderedItemsFromCart = async (userId, items) => {
 
 module.exports = {
   prepareOrderCheckout,
+  aggregateOrderItemQuantities,
   reserveOrderStock,
+  restockOrderItems,
   rollbackStockDeductions,
   removeOrderedItemsFromCart,
 };

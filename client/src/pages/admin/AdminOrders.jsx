@@ -40,15 +40,16 @@ export default function AdminOrders() {
   const handleStatusChange = async (orderId, newStatus) => {
     setUpdatingId(orderId)
     try {
-      await updateOrderStatus(orderId, newStatus)
+      const res = await updateOrderStatus(orderId, newStatus)
+      const updated = res.data?.order
       setOrders((prev) =>
         prev.map((o) =>
-          o._id === orderId ? { ...o, status: newStatus } : o
+          o._id === orderId ? (updated ? { ...o, ...updated } : { ...o, status: newStatus }) : o
         )
       )
-      showToast(`Order status updated to "${newStatus}"`, 'success')
-    } catch {
-      showToast('Failed to update status', 'error')
+      showToast(res.data?.message || `Order status updated to "${newStatus}"`, 'success')
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to update status', 'error')
     } finally {
       setUpdatingId(null)
     }
