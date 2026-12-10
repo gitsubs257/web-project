@@ -73,6 +73,7 @@ export default function ProductCard({ product }) {
             alt={`${product.name} — Best Tea in Tamil Nadu, Oddanchatram`}
             className="product-image"
             loading="lazy"
+            decoding="async"
             onError={(e) => { e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
           />
         ) : null}

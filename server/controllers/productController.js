@@ -5,7 +5,7 @@ const fs = require('fs');
 // ─── GET /api/products ────────────────────────────────────────────────────────
 const getProducts = async (req, res) => {
   try {
-    const products = await Product.find({ isActive: true }).sort({ createdAt: -1 });
+    const products = await Product.find({ isActive: true }).sort({ createdAt: -1 }).lean();
     res.json(products);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -15,7 +15,7 @@ const getProducts = async (req, res) => {
 // ─── GET /api/products/all (admin: includes inactive) ─────────────────────────
 const getAllProducts = async (req, res) => {
   try {
-    const products = await Product.find().sort({ createdAt: -1 });
+    const products = await Product.find().sort({ createdAt: -1 }).lean();
     res.json(products);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -25,7 +25,7 @@ const getAllProducts = async (req, res) => {
 // ─── GET /api/products/:id ────────────────────────────────────────────────────
 const getProductById = async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id);
+    const product = await Product.findById(req.params.id).lean();
     if (!product) return res.status(404).json({ message: 'Product not found' });
     res.json(product);
   } catch (error) {

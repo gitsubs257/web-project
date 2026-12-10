@@ -69,6 +69,8 @@ export default function CartItem({ item, selected, onToggleSelect }) {
           <img
             src={imageUrl}
             alt={product?.name}
+            loading="lazy"
+            decoding="async"
             style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8 }}
             onError={(e) => { e.target.style.display = 'none' }}
           />

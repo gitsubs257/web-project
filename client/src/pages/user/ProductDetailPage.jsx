@@ -148,13 +148,14 @@ export default function ProductDetailPage() {
             </button>
           </nav>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2.5rem', alignItems: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '2.5rem', alignItems: 'start' }}>
             {/* Image */}
             <div style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)', background: '#ffffff', padding: '1rem' }}>
               {imageUrl ? (
                 <img
                   src={imageUrl}
                   alt={`${product.name} — Best Tea in Tamil Nadu, Oddanchatram | Nethaji Tea Company`}
+                  decoding="async"
                   style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }}
                 />
               ) : (
@@ -265,7 +266,7 @@ export default function ProductDetailPage() {
               </div>
 
               {/* Estate Highlights Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: '1px solid var(--gray-200)', paddingTop: '1.75rem' }}>
+              <div className="form-grid-2" style={{ gap: '1rem', borderTop: '1px solid var(--gray-200)', paddingTop: '1.75rem' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem' }}>
                   <span style={{ fontSize: '1.25rem' }}>🏔️</span>
                   <div>
@@ -312,7 +313,7 @@ export default function ProductDetailPage() {
               </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2.5rem', alignItems: 'start' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '2.5rem', alignItems: 'start' }}>
               {/* Summary & Rating Breakdown */}
               <div style={{ background: '#ffffff', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-xl)', padding: '2rem', boxShadow: 'var(--shadow-sm)' }}>
                 <div style={{ textAlign: 'center', paddingBottom: '1.5rem', borderBottom: '1px solid var(--gray-100)' }}>

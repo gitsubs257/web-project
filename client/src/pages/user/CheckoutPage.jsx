@@ -27,7 +27,7 @@ const EMPTY_ADDRESS = { fullName: '', phone: '', doorNo: '', street: '', area: '
 
 function AddrField({ label, name, half, value, onChange, error }) {
   return (
-    <div className="form-group" style={{ gridColumn: half ? 'span 1' : 'span 2' }}>
+    <div className={`form-group${half ? '' : ' form-span-2'}`}>
       <label className="form-label" htmlFor={`chk-${name}`}>{label}</label>
       <input
         id={`chk-${name}`}
@@ -413,7 +413,7 @@ export default function CheckoutPage() {
                     ) : (
                       <div style={{ border: '1.5px solid var(--tea-green)', borderRadius: 'var(--radius-md)', padding: '1rem' }}>
                         <p style={{ fontWeight: 600, marginBottom: '1rem', color: 'var(--gray-800)' }}>New Address</p>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div className="form-grid-2" style={{ gap: '0.75rem' }}>
                           <AddrField label="Full Name *" name="fullName" value={newAddr.fullName} onChange={(n, v) => setNewAddr((p) => ({ ...p, [n]: v }))} error={addrErrors.fullName} />
                           <AddrField label="Phone *" name="phone" half value={newAddr.phone} onChange={(n, v) => setNewAddr((p) => ({ ...p, [n]: v }))} error={addrErrors.phone} />
                           <AddrField label="Door No / Building *" name="doorNo" half value={newAddr.doorNo} onChange={(n, v) => setNewAddr((p) => ({ ...p, [n]: v }))} error={addrErrors.doorNo} />

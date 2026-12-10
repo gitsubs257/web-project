@@ -188,7 +188,7 @@ export default function RegisterPage() {
             )}
 
             <form className="auth-form" onSubmit={handleRegister} noValidate>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className="form-grid-2" style={{ gap: '0.75rem' }}>
                 <div className="form-group">
                   <label className="form-label" htmlFor="reg-first">First Name</label>
                   <input

@@ -55,6 +55,7 @@ export default function Navbar() {
               <img
                 src="/logo.png"
                 alt="Nethaji Tea Company - Best Tea in Tamil Nadu, Oddanchatram"
+                decoding="async"
                 style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
               />
             </div>

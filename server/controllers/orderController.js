@@ -75,7 +75,7 @@ const createOrder = async (req, res) => {
 // ─── GET /api/orders/my ───────────────────────────────────────────────────────
 const getMyOrders = async (req, res) => {
   try {
-    const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 });
+    const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 }).lean();
     res.json(orders);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -102,7 +102,8 @@ const getAllOrders = async (req, res) => {
   try {
     const orders = await Order.find()
       .populate('user', 'firstName lastName email phone')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
     res.json(orders);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
@@ -236,7 +237,8 @@ const getCancellationRequests = async (req, res) => {
   try {
     const orders = await Order.find({ 'cancellationRequest.isRequested': true })
       .populate('user', 'firstName lastName email phone')
-      .sort({ 'cancellationRequest.requestedAt': -1 });
+      .sort({ 'cancellationRequest.requestedAt': -1 })
+      .lean();
     res.json(orders);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

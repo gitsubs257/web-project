@@ -159,7 +159,7 @@ export default function AccountPage() {
                   {profile?.lastName ? profile.lastName.charAt(0).toUpperCase() : 'T'}
                 </div>
               </div>
-              <div style={{ flex: 1, minWidth: 200 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
                   <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', fontWeight: 700, margin: 0, color: '#fff' }}>
                     {profile?.firstName} {profile?.lastName}
@@ -181,7 +181,7 @@ export default function AccountPage() {
 
           {/* ── Profile Card ─────────────────────────────────────── */}
           <div className="card" style={{ marginBottom: '1.75rem', border: '1.5px solid rgba(197, 155, 39, 0.2)' }}>
-            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fafaf9', padding: '1rem 1.25rem' }}>
+            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', background: '#fafaf9', padding: '1rem 1.25rem' }}>
               <span style={{ fontWeight: 700, color: 'var(--tea-deep)', fontFamily: 'var(--font-display)', fontSize: '0.95rem' }}>
                 👤 Personal Details
               </span>
@@ -193,7 +193,7 @@ export default function AccountPage() {
             </div>
             <div className="card-body" style={{ padding: '1.25rem' }}>
               {!editingProfile ? (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1.25rem', fontSize: '0.9375rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '1.25rem', fontSize: '0.9375rem' }}>
                   <div>
                     <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--gray-500)', marginBottom: 2 }}>First Name</div>
                     <div style={{ fontWeight: 600, color: 'var(--gray-800)' }}>{profile?.firstName || '—'}</div>
@@ -202,9 +202,9 @@ export default function AccountPage() {
                     <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--gray-500)', marginBottom: 2 }}>Last Name</div>
                     <div style={{ fontWeight: 600, color: 'var(--gray-800)' }}>{profile?.lastName || '—'}</div>
                   </div>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--gray-500)', marginBottom: 2 }}>Email Address</div>
-                    <div style={{ fontWeight: 600, color: 'var(--gray-800)' }}>{profile?.email}</div>
+                    <div style={{ fontWeight: 600, color: 'var(--gray-800)', wordBreak: 'break-word' }}>{profile?.email}</div>
                   </div>
                   <div>
                     <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--gray-500)', marginBottom: 2 }}>Phone Number</div>
@@ -213,7 +213,7 @@ export default function AccountPage() {
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
                     <div className="form-group">
                       <label className="form-label">First Name *</label>
                       <input
@@ -256,7 +256,7 @@ export default function AccountPage() {
 
           {/* ── Addresses ────────────────────────────────────────── */}
           <div className="card" style={{ marginBottom: '1.75rem', border: '1.5px solid rgba(197, 155, 39, 0.2)' }}>
-            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fafaf9', padding: '1rem 1.25rem' }}>
+            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', background: '#fafaf9', padding: '1rem 1.25rem' }}>
               <span>📍 Saved Addresses</span>
               <button
                 id="add-address-btn"
@@ -273,15 +273,15 @@ export default function AccountPage() {
 
               {addresses.map((addr) => (
                 <div key={addr._id} className="address-card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem' }}>
+                    <div style={{ minWidth: 0, flex: '1 1 200px' }}>
                       <div style={{ fontWeight: 600 }}>{addr.fullName} · {addr.phone}</div>
                       <div style={{ fontSize: '0.875rem', color: 'var(--gray-600)', marginTop: 4 }}>
                         {addr.doorNo}, {addr.street}, {addr.area && `${addr.area}, `}{addr.city} — {addr.pincode}, {addr.state}
                       </div>
                       {addr.isDefault && <span className="badge badge-green mt-2">Default</span>}
                     </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0, marginLeft: '1rem' }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0, flexWrap: 'wrap' }}>
                       {!addr.isDefault && (
                         <button className="btn btn-ghost btn-sm" onClick={() => handleSetDefault(addr._id)} style={{ fontSize: '0.75rem' }}>
                           Set Default
@@ -304,7 +304,7 @@ export default function AccountPage() {
                     <button className="btn btn-ghost btn-sm" onClick={() => { setShowAddAddr(false); setEditAddrId(null) }}>✕ Close</button>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.875rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0.875rem' }}>
                     <div className="form-group">
                       <label className="form-label" htmlFor="addr-fullName">Full Name *</label>
                       <input
@@ -409,7 +409,7 @@ export default function AccountPage() {
               <p style={{ color: 'var(--gray-600)', fontSize: '0.875rem', marginBottom: '1rem' }}>
                 Need help with your orders, cancellation requests, or product inquiries? Reach out directly to our team:
               </p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '1rem' }}>
                 <div style={{ background: 'var(--tea-green-pale)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid rgba(58,107,74,0.15)' }}>
                   <div style={{ fontSize: '0.8125rem', color: 'var(--gray-500)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.25rem' }}>📞 Phone Support</div>
                   <a href="tel:9443321952" style={{ color: 'var(--tea-green-dark)', fontWeight: 700, fontSize: '1.05rem', textDecoration: 'none' }}>

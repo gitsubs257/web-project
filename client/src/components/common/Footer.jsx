@@ -4,7 +4,7 @@ export default function Footer() {
   return (
     <footer className="site-footer" style={{ background: 'linear-gradient(180deg, #0d2115 0%, #06110a 100%)', color: '#e7e5e4', paddingTop: '3.5rem', paddingBottom: '2.5rem', marginTop: 'auto', borderTop: '2px solid rgba(197, 155, 39, 0.3)' }}>
       <div className="container" style={{ maxWidth: 1200, margin: '0 auto', padding: '0 1.5rem' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '2.5rem', marginBottom: '2.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '2.5rem', marginBottom: '2.5rem' }}>
           {/* Brand */}
           <div>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', fontWeight: 800, color: '#fef08a', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -12,6 +12,8 @@ export default function Footer() {
                 <img
                   src="/logo.png"
                   alt="NTC Logo"
+                  loading="lazy"
+                  decoding="async"
                   style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
                 />
               </div>

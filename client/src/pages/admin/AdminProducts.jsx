@@ -131,8 +131,8 @@ function ProductModal({ product, onClose, onSaved }) {
           </div>
 
           {/* Name, Description, Category */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+          <div className="form-grid-2" style={{ gap: '0.75rem' }}>
+            <div className="form-group form-span-2">
               <label className="form-label">Product Name *</label>
               <input
                 id="admin-product-name"
@@ -151,7 +151,7 @@ function ProductModal({ product, onClose, onSaved }) {
                 placeholder="e.g. CTC Tea"
               />
             </div>
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+            <div className="form-group form-span-2">
               <label className="form-label">Description</label>
               <textarea
                 className="form-input"
@@ -174,7 +174,7 @@ function ProductModal({ product, onClose, onSaved }) {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {variants.map((v, idx) => (
-                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: '0.5rem', alignItems: 'center' }}>
+                <div key={idx} className="variant-modal-row">
                   <input
                     className="form-input"
                     placeholder="Weight (e.g. 500g)"

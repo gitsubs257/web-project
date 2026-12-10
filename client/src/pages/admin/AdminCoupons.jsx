@@ -80,8 +80,8 @@ function CouponModal({ coupon, onClose, onSaved }) {
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-            <div className="form-group" style={{ gridColumn: 'span 2' }}>
+          <div className="form-grid-2" style={{ gap: '0.75rem' }}>
+            <div className="form-group form-span-2">
               <label className="form-label">Coupon Code *</label>
               <input
                 id="coupon-code-input"
@@ -131,7 +131,7 @@ function CouponModal({ coupon, onClose, onSaved }) {
                 Active
               </label>
             </div>
-            <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', gridColumn: 'span 2' }}>
+            <div className="form-group form-span-2" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <input
                 type="checkbox"
                 id="coupon-first-order-toggle"

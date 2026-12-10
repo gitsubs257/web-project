@@ -1,29 +1,33 @@
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext.jsx'
 import Toast from './components/common/Toast.jsx'
+import LoadingSpinner from './components/common/LoadingSpinner.jsx'
+
+// Eager landing page + route-level code splitting for secondary/admin views
+import HomePage from './pages/user/HomePage.jsx'
 
 // Auth pages
-import LoginPage from './pages/auth/LoginPage.jsx'
-import RegisterPage from './pages/auth/RegisterPage.jsx'
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx'
-import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx'
+const LoginPage = lazy(() => import('./pages/auth/LoginPage.jsx'))
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage.jsx'))
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage.jsx'))
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage.jsx'))
 
 // User pages
-import HomePage from './pages/user/HomePage.jsx'
-import ProductDetailPage from './pages/user/ProductDetailPage.jsx'
-import CartPage from './pages/user/CartPage.jsx'
-import CheckoutPage from './pages/user/CheckoutPage.jsx'
-import OrderSuccessPage from './pages/user/OrderSuccessPage.jsx'
-import OrdersPage from './pages/user/OrdersPage.jsx'
-import AccountPage from './pages/user/AccountPage.jsx'
+const ProductDetailPage = lazy(() => import('./pages/user/ProductDetailPage.jsx'))
+const CartPage = lazy(() => import('./pages/user/CartPage.jsx'))
+const CheckoutPage = lazy(() => import('./pages/user/CheckoutPage.jsx'))
+const OrderSuccessPage = lazy(() => import('./pages/user/OrderSuccessPage.jsx'))
+const OrdersPage = lazy(() => import('./pages/user/OrdersPage.jsx'))
+const AccountPage = lazy(() => import('./pages/user/AccountPage.jsx'))
 
 // Admin pages
-import AdminLayout from './pages/admin/AdminLayout.jsx'
-import AdminDashboard from './pages/admin/AdminDashboard.jsx'
-import AdminProducts from './pages/admin/AdminProducts.jsx'
-import AdminOrders from './pages/admin/AdminOrders.jsx'
-import AdminCancellations from './pages/admin/AdminCancellations.jsx'
-import AdminCoupons from './pages/admin/AdminCoupons.jsx'
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'))
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard.jsx'))
+const AdminProducts = lazy(() => import('./pages/admin/AdminProducts.jsx'))
+const AdminOrders = lazy(() => import('./pages/admin/AdminOrders.jsx'))
+const AdminCancellations = lazy(() => import('./pages/admin/AdminCancellations.jsx'))
+const AdminCoupons = lazy(() => import('./pages/admin/AdminCoupons.jsx'))
 
 // Route guards
 import PrivateRoute from './components/common/PrivateRoute.jsx'
@@ -33,7 +37,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Toast />
-      <Routes>
+      <Suspense fallback={<div className="page-wrapper"><LoadingSpinner /></div>}>
+        <Routes>
         {/* Public auth routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -65,7 +70,8 @@ export default function App() {
 
         {/* 404 fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }
