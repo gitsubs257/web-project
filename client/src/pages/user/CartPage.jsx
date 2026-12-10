@@ -113,8 +113,8 @@ export default function CartPage() {
                 {/* Cart items */}
                 <div className="card" style={{ border: '1.5px solid rgba(197, 155, 39, 0.2)' }}>
                   {/* Select all row */}
-                  <div style={{ padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--gray-100)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#fafaf9' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div className="cart-select-bar">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
                       <input
                         type="checkbox"
                         id="select-all-items"

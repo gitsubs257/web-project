@@ -64,18 +64,18 @@ export default function CartItem({ item, selected, onToggleSelect }) {
       />
 
       {/* Product image */}
-      <div style={{ width: 70, height: 70, flexShrink: 0 }}>
+      <div className="cart-item-thumb">
         {imageUrl ? (
           <img
             src={imageUrl}
             alt={product?.name}
             loading="lazy"
             decoding="async"
-            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8 }}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8, display: 'block' }}
             onError={(e) => { e.target.style.display = 'none' }}
           />
         ) : (
-          <div className="product-image-placeholder" style={{ width: 70, height: 70, borderRadius: 8, fontSize: '0.7rem' }}>
+          <div className="product-image-placeholder">
             <span style={{ fontSize: '1.5rem' }}>🍃</span>
           </div>
         )}
