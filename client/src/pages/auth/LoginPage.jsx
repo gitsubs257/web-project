@@ -5,6 +5,7 @@ import { login as apiLogin } from '../../services/api.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useToast } from '../../context/ToastContext.jsx'
 import GoogleSignInButton from '../../components/auth/GoogleSignInButton.jsx'
+import { InstallAppButton } from '../../components/common/PwaOverlay.jsx'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -193,6 +194,10 @@ export default function LoginPage() {
         <div className="auth-footer">
           Don't have an account?{' '}
           <Link to="/register" id="go-to-register">Create one</Link>
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.9rem' }}>
+          <InstallAppButton variant="auth" />
         </div>
       </div>
     </div>

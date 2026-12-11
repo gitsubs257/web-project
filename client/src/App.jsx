@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext.jsx'
 import Toast from './components/common/Toast.jsx'
 import LoadingSpinner from './components/common/LoadingSpinner.jsx'
+import { PwaProvider } from './context/PwaContext.jsx'
+import { PwaOverlay } from './components/common/PwaOverlay.jsx'
 
 // Eager landing page + route-level code splitting for secondary/admin views
 import HomePage from './pages/user/HomePage.jsx'
@@ -36,9 +38,11 @@ import AdminRoute from './components/common/AdminRoute.jsx'
 export default function App() {
   return (
     <BrowserRouter>
-      <Toast />
-      <Suspense fallback={<div className="page-wrapper"><LoadingSpinner /></div>}>
-        <Routes>
+      <PwaProvider>
+        <Toast />
+        <PwaOverlay />
+        <Suspense fallback={<div className="page-wrapper"><LoadingSpinner /></div>}>
+          <Routes>
         {/* Public auth routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -68,10 +72,11 @@ export default function App() {
           </Route>
         </Route>
 
-        {/* 404 fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
+          {/* 404 fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </PwaProvider>
     </BrowserRouter>
   )
 }

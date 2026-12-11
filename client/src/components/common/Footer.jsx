@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { InstallAppButton } from './PwaOverlay.jsx'
 
 export default function Footer() {
   return (
@@ -25,6 +26,9 @@ export default function Footer() {
             <p style={{ color: '#9ca3af', fontSize: '0.875rem', lineHeight: 1.6, marginBottom: '1rem' }}>
               Recognized for the best tea in Tamil Nadu & Oddanchatram. Crafting premium authentic CTC, Rose, Masala, and Green teas with rich flavor and aroma since 1985.
             </p>
+            <div style={{ marginBottom: '1rem' }}>
+              <InstallAppButton variant="footer" />
+            </div>
             <div style={{ fontSize: '0.8125rem', color: '#6b7280' }}>
               © {new Date().getFullYear()} Nethaji Tea Company. All rights reserved.
             </div>
