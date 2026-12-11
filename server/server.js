@@ -4,6 +4,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
+const { securityHeaders, createRateLimiter } = require('./middleware/securityMiddleware');
+const { formatServerError } = require('./utils/validation');
 
 // Route imports
 const authRoutes = require('./routes/authRoutes');
@@ -15,11 +17,30 @@ const couponRoutes = require('./routes/couponRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 // Connect to MongoDB
 connectDB();
 
-// Middleware
+// Security & CORS configuration
+const allowedOrigins = new Set([
+  'https://nethaji-tea-company.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://localhost:5000',
+]);
+if (process.env.CLIENT_URL) {
+  process.env.CLIENT_URL.split(',').forEach((entry) => {
+    const normalized = entry.trim().replace(/\/+$/, '');
+    if (normalized) allowedOrigins.add(normalized);
+  });
+}
+if (process.env.VERCEL_URL) allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
+if (process.env.VERCEL_BRANCH_URL) allowedOrigins.add(`https://${process.env.VERCEL_BRANCH_URL}`);
+
+app.use(securityHeaders);
 app.use(async (req, res, next) => {
   try {
     await connectDB();
@@ -30,11 +51,24 @@ app.use(async (req, res, next) => {
 });
 
 app.use(cors({
-  origin: process.env.CLIENT_URL || true,
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const normalized = origin.replace(/\/+$/, '');
+    if (allowedOrigins.has(normalized)) return callback(null, true);
+    return callback(null, false);
+  },
   credentials: true,
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '256kb' }));
+app.use(express.urlencoded({ extended: true, limit: '256kb' }));
+
+const generalApiLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  keyPrefix: 'api-general',
+  skip: (req) => req.path === '/health' || req.path.startsWith('/payments'),
+});
+app.use('/api', generalApiLimiter);
 
 // Serve uploaded images statically
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
@@ -60,10 +94,7 @@ app.use((req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error('Server Error:', err.stack);
-  res.status(err.status || 500).json({
-    message: err.message || 'Internal Server Error',
-  });
+  formatServerError(res, err, 'Internal Server Error');
 });
 
 const PORT = process.env.PORT || 5000;

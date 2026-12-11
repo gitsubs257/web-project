@@ -1,35 +1,53 @@
 const Product = require('../models/Product');
 const path = require('path');
 const fs = require('fs');
+const { assertValidObjectId, formatServerError } = require('../utils/validation');
+
+/**
+ * Mask exact variant stock (> 1) on public product endpoints while preserving 0 ("Out of Stock"),
+ * 1 ("Only 1 left"), and >= 2 ("In Stock") semantics expected by the storefront.
+ */
+const sanitizePublicProduct = (product) => ({
+  ...product,
+  variants: Array.isArray(product.variants)
+    ? product.variants.map((v) => ({
+        ...v,
+        inStock: (v.stock ?? 0) > 0,
+        lowStock: v.stock === 1,
+        stock: v.stock < 1 ? 0 : v.stock === 1 ? 1 : 2,
+      }))
+    : [],
+});
 
 // ─── GET /api/products ────────────────────────────────────────────────────────
 const getProducts = async (req, res) => {
   try {
     const products = await Product.find({ isActive: true }).sort({ createdAt: -1 }).lean();
-    res.json(products);
+    res.json(products.map(sanitizePublicProduct));
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
-// ─── GET /api/products/all (admin: includes inactive) ─────────────────────────
+// ─── GET /api/products/all (admin: includes inactive & exact stock) ───────────
 const getAllProducts = async (req, res) => {
   try {
     const products = await Product.find().sort({ createdAt: -1 }).lean();
     res.json(products);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── GET /api/products/:id ────────────────────────────────────────────────────
 const getProductById = async (req, res) => {
   try {
+    assertValidObjectId(req.params.id, 'product ID');
     const product = await Product.findById(req.params.id).lean();
-    if (!product) return res.status(404).json({ message: 'Product not found' });
-    res.json(product);
+    if (!product || !product.isActive) return res.status(404).json({ message: 'Product not found' });
+    res.json(sanitizePublicProduct(product));
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -61,13 +79,14 @@ const createProduct = async (req, res) => {
 
     res.status(201).json({ message: 'Product created', product });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── PUT /api/products/:id (admin) ────────────────────────────────────────────
 const updateProduct = async (req, res) => {
   try {
+    assertValidObjectId(req.params.id, 'product ID');
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: 'Product not found' });
 
@@ -99,13 +118,14 @@ const updateProduct = async (req, res) => {
     await product.save();
     res.json({ message: 'Product updated', product });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── DELETE /api/products/:id (admin) ─────────────────────────────────────────
 const deleteProduct = async (req, res) => {
   try {
+    assertValidObjectId(req.params.id, 'product ID');
     const product = await Product.findById(req.params.id);
     if (!product) return res.status(404).json({ message: 'Product not found' });
 
@@ -118,7 +138,7 @@ const deleteProduct = async (req, res) => {
     await product.deleteOne();
     res.json({ message: 'Product deleted' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 

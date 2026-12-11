@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Review = require('../models/Review');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const { assertValidObjectId, formatServerError } = require('../utils/validation');
 
 /**
  * Recomputes average rating and review count for a product
@@ -39,6 +40,7 @@ const updateProductReviewStats = async (productId) => {
 const createOrUpdateReview = async (req, res) => {
   try {
     const { productId } = req.params;
+    assertValidObjectId(productId, 'product ID');
     const { rating, title, comment, orderId } = req.body;
 
     const product = await Product.findById(productId);
@@ -107,7 +109,7 @@ const createOrUpdateReview = async (req, res) => {
       review: populated,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -115,22 +117,36 @@ const createOrUpdateReview = async (req, res) => {
 const getProductReviews = async (req, res) => {
   try {
     const { productId } = req.params;
+    assertValidObjectId(productId, 'product ID');
 
-    const reviews = await Review.find({ product: productId })
-      .populate('user', 'firstName lastName')
-      .sort({ createdAt: -1 });
+    const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+    const page = Math.max(Number(req.query.page) || 1, 1);
+
+    const [reviews, aggStats] = await Promise.all([
+      Review.find({ product: productId })
+        .populate('user', 'firstName lastName')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Review.aggregate([
+        { $match: { product: new mongoose.Types.ObjectId(productId) } },
+        { $group: { _id: '$rating', count: { $sum: 1 } } },
+      ]),
+    ]);
 
     const ratingCounts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    let totalReviews = 0;
     let sum = 0;
 
-    reviews.forEach((r) => {
-      if (ratingCounts[r.rating] !== undefined) {
-        ratingCounts[r.rating]++;
+    aggStats.forEach((entry) => {
+      if (ratingCounts[entry._id] !== undefined) {
+        ratingCounts[entry._id] = entry.count;
+        totalReviews += entry.count;
+        sum += entry._id * entry.count;
       }
-      sum += r.rating;
     });
 
-    const totalReviews = reviews.length;
     const averageRating = totalReviews > 0 ? Math.round((sum / totalReviews) * 10) / 10 : 0;
 
     res.json({
@@ -140,7 +156,7 @@ const getProductReviews = async (req, res) => {
       ratingCounts,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -148,18 +164,22 @@ const getProductReviews = async (req, res) => {
 const checkReviewEligibility = async (req, res) => {
   try {
     const { productId } = req.params;
+    assertValidObjectId(productId, 'product ID');
 
-    // Check if user has any delivered order containing this product
-    const deliveredOrder = await Order.findOne({
-      user: req.user._id,
-      status: 'Delivered',
-      'items.product': productId,
-    }).sort({ createdAt: -1 });
-
-    const existingReview = await Review.findOne({
-      user: req.user._id,
-      product: productId,
-    });
+    const [deliveredOrder, existingReview] = await Promise.all([
+      Order.findOne({
+        user: req.user._id,
+        status: 'Delivered',
+        'items.product': productId,
+      })
+        .select('_id')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Review.findOne({
+        user: req.user._id,
+        product: productId,
+      }).lean(),
+    ]);
 
     res.json({
       canReview: Boolean(deliveredOrder),
@@ -168,7 +188,7 @@ const checkReviewEligibility = async (req, res) => {
       existingReview,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -177,10 +197,11 @@ const getMyReviews = async (req, res) => {
   try {
     const reviews = await Review.find({ user: req.user._id })
       .populate('product', 'name image category')
-      .sort({ updatedAt: -1 });
+      .sort({ updatedAt: -1 })
+      .lean();
     res.json(reviews);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -188,6 +209,7 @@ const getMyReviews = async (req, res) => {
 const deleteReview = async (req, res) => {
   try {
     const { reviewId, productId } = req.params;
+    assertValidObjectId(reviewId, 'review ID');
     const review = await Review.findById(reviewId);
 
     if (!review) {
@@ -203,7 +225,7 @@ const deleteReview = async (req, res) => {
 
     res.json({ message: 'Review removed successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 

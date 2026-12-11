@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const sendEmail = require('../utils/sendEmail');
 const verifyGoogleIdToken = require('../utils/verifyGoogleToken');
+const { isValidEmail, escapeHtml, formatServerError } = require('../utils/validation');
 
 /** Generate signed JWT */
 const generateToken = (id) =>
@@ -96,10 +97,10 @@ const checkEmail = async (req, res) => {
     const { email } = req.body;
     if (!email) return res.status(400).json({ message: 'Email is required' });
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('_id').lean();
     res.json({ exists: !!user });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -115,11 +116,14 @@ const register = async (req, res) => {
     if (!firstName || !lastName || !email || !password) {
       return res.status(400).json({ message: 'All fields are required' });
     }
-    if (password.length < 6) {
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ message: 'Please provide a valid email address' });
+    }
+    if (String(password).length < 6) {
       return res.status(400).json({ message: 'Password must be at least 6 characters' });
     }
 
-    const exists = await User.findOne({ email: email.toLowerCase().trim() });
+    const exists = await User.findOne({ email: email.toLowerCase().trim() }).select('_id').lean();
     if (exists) {
       return res.status(409).json({ message: 'Email already registered' });
     }
@@ -138,7 +142,7 @@ const register = async (req, res) => {
       user: formatUserResponse(user),
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -178,7 +182,7 @@ const login = async (req, res) => {
       user: formatUserResponse(user),
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -313,8 +317,8 @@ const googleOAuthCallback = async (req, res) => {
 const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
-    if (!email) {
-      return res.status(400).json({ message: 'Please provide your email address' });
+    if (!email || !isValidEmail(email)) {
+      return res.status(400).json({ message: 'Please provide a valid email address' });
     }
 
     const normalizedEmail = email.toLowerCase().trim();
@@ -345,7 +349,7 @@ const forgotPassword = async (req, res) => {
           <p style="margin: 6px 0 0; font-size: 13px; color: #fef08a;">Password Reset Request</p>
         </div>
         <div style="padding: 28px 24px; color: #1f2937; line-height: 1.6;">
-          <p style="margin-top: 0;">Hello <strong>${user.firstName}</strong>,</p>
+          <p style="margin-top: 0;">Hello <strong>${escapeHtml(user.firstName)}</strong>,</p>
           <p>We received a request to reset the password for your Nethaji Tea Company account.</p>
           <p style="text-align: center; margin: 28px 0;">
             <a href="${resetUrl}" style="background: #1b4d3e; color: #ffffff; text-decoration: none; padding: 12px 26px; border-radius: 6px; font-weight: 600; display: inline-block;">
@@ -388,7 +392,7 @@ const forgotPassword = async (req, res) => {
       });
     }
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -402,7 +406,7 @@ const resetPassword = async (req, res) => {
     const { token } = req.params;
     const { password } = req.body;
 
-    if (!password || password.length < 6) {
+    if (!password || String(password).length < 6) {
       return res.status(400).json({ message: 'Password must be at least 6 characters' });
     }
 
@@ -428,7 +432,7 @@ const resetPassword = async (req, res) => {
 
     res.json({ message: 'Password reset successful! You can now sign in with your new password.' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 

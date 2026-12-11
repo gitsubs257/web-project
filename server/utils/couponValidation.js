@@ -1,11 +1,6 @@
 const Coupon = require('../models/Coupon');
 const Order = require('../models/Order');
-
-const createHttpError = (status, message) => {
-  const err = new Error(message);
-  err.status = status;
-  return err;
-};
+const { createHttpError } = require('./validation');
 
 /**
  * Validate a coupon against order amount and user eligibility, and compute its discount.

@@ -1,5 +1,6 @@
 const Coupon = require('../models/Coupon');
 const { validateAndCalculateCoupon } = require('../utils/couponValidation');
+const { assertValidObjectId, formatServerError } = require('../utils/validation');
 
 // ─── GET /api/coupons/featured ────────────────────────────────────────────────
 const getFeaturedCoupon = async (req, res) => {
@@ -9,7 +10,9 @@ const getFeaturedCoupon = async (req, res) => {
       isActive: true,
       firstOrderOnly: true,
       expiryDate: { $gte: now },
-    }).sort({ updatedAt: -1 });
+    })
+      .sort({ updatedAt: -1 })
+      .lean();
 
     if (!coupon) {
       return res.json({ coupon: null });
@@ -25,7 +28,7 @@ const getFeaturedCoupon = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -51,17 +54,23 @@ const applyCoupon = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(error.status || 500).json({ message: error.message || 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── GET /api/coupons (admin) ─────────────────────────────────────────────────
 const getAllCoupons = async (req, res) => {
   try {
-    const coupons = await Coupon.find().sort({ createdAt: -1 });
+    const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 200);
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const coupons = await Coupon.find()
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean();
     res.json(coupons);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -88,47 +97,57 @@ const createCoupon = async (req, res) => {
 
     res.status(201).json({ message: 'Coupon created', coupon });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── PUT /api/coupons/:id (admin) ─────────────────────────────────────────────
 const updateCoupon = async (req, res) => {
   try {
+    assertValidObjectId(req.params.id, 'coupon ID');
     const coupon = await Coupon.findById(req.params.id);
     if (!coupon) return res.status(404).json({ message: 'Coupon not found' });
 
-    Object.assign(coupon, req.body);
-    if (req.body.code) coupon.code = req.body.code.toUpperCase().trim();
+    const { code, discountType, discountValue, minOrderValue, expiryDate, firstOrderOnly, isActive } = req.body;
+    if (code !== undefined)           coupon.code = String(code).toUpperCase().trim();
+    if (discountType !== undefined)   coupon.discountType = discountType;
+    if (discountValue !== undefined)  coupon.discountValue = discountValue;
+    if (minOrderValue !== undefined)  coupon.minOrderValue = minOrderValue;
+    if (expiryDate !== undefined)     coupon.expiryDate = expiryDate;
+    if (firstOrderOnly !== undefined) coupon.firstOrderOnly = Boolean(firstOrderOnly);
+    if (isActive !== undefined)       coupon.isActive = Boolean(isActive);
+
     await coupon.save();
     res.json({ message: 'Coupon updated', coupon });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── DELETE /api/coupons/:id (admin) ──────────────────────────────────────────
 const deleteCoupon = async (req, res) => {
   try {
+    assertValidObjectId(req.params.id, 'coupon ID');
     const coupon = await Coupon.findById(req.params.id);
     if (!coupon) return res.status(404).json({ message: 'Coupon not found' });
     await coupon.deleteOne();
     res.json({ message: 'Coupon deleted' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── PATCH /api/coupons/:id/toggle (admin) ────────────────────────────────────
 const toggleCoupon = async (req, res) => {
   try {
+    assertValidObjectId(req.params.id, 'coupon ID');
     const coupon = await Coupon.findById(req.params.id);
     if (!coupon) return res.status(404).json({ message: 'Coupon not found' });
     coupon.isActive = !coupon.isActive;
     await coupon.save();
     res.json({ message: `Coupon ${coupon.isActive ? 'enabled' : 'disabled'}`, coupon });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 

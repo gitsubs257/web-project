@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const authMiddleware = require('../middleware/authMiddleware');
 const adminMiddleware = require('../middleware/adminMiddleware');
+const { createRateLimiter } = require('../middleware/securityMiddleware');
 const {
   getFeaturedCoupon,
   applyCoupon,
@@ -15,8 +16,15 @@ const {
 // Public: featured first-purchase offer banner
 router.get('/featured', getFeaturedCoupon);
 
+const couponApplyLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  keyPrefix: 'coupon-apply',
+  message: 'Too many coupon attempts. Please wait a few minutes before retrying.',
+});
+
 // User: apply coupon (requires login)
-router.post('/apply', authMiddleware, applyCoupon);
+router.post('/apply', couponApplyLimiter, authMiddleware, applyCoupon);
 
 // Admin CRUD
 router.get('/', authMiddleware, adminMiddleware, getAllCoupons);

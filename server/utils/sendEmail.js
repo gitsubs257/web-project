@@ -1,6 +1,9 @@
 const net = require('net');
 const tls = require('tls');
 const crypto = require('crypto');
+const { stripCrlf } = require('./validation');
+
+const SMTP_TIMEOUT_MS = 10000;
 
 /**
  * Minimal built-in SMTP client supporting SMTPS (465) and STARTTLS (587) with AUTH LOGIN.
@@ -25,6 +28,7 @@ const sendViaBuiltInSmtp = ({ host, port, secure, user, pass, fromEmail, fromNam
     };
 
     const attachListeners = (sock) => {
+      sock.setTimeout(SMTP_TIMEOUT_MS, () => fail(new Error('SMTP connection timed out')));
       sock.on('error', fail);
       sock.on('data', (chunk) => {
         buffer += chunk.toString('utf8');
@@ -144,8 +148,10 @@ const sendEmail = async ({ to, subject, html, text }) => {
     throw err;
   }
 
-  const fromEmail = process.env.SUPPORT_EMAIL || user;
-  const fromName = process.env.SUPPORT_EMAIL_NAME || 'Nethaji Tea Company Support';
+  const fromEmail = stripCrlf(process.env.SUPPORT_EMAIL || user);
+  const fromName = stripCrlf(process.env.SUPPORT_EMAIL_NAME || 'Nethaji Tea Company Support');
+  const safeTo = stripCrlf(to);
+  const safeSubject = stripCrlf(subject);
   const host = process.env.SMTP_HOST || 'smtp.gmail.com';
   const port = Number(process.env.SMTP_PORT) || 587;
   const secure = process.env.SMTP_SECURE === 'true' || port === 465;
@@ -154,13 +160,13 @@ const sendEmail = async ({ to, subject, html, text }) => {
   try {
     const nodemailer = require('nodemailer');
     const transporter = process.env.SMTP_SERVICE
-      ? nodemailer.createTransport({ service: process.env.SMTP_SERVICE, auth: { user, pass } })
-      : nodemailer.createTransport({ host, port, secure, auth: { user, pass } });
+      ? nodemailer.createTransport({ service: process.env.SMTP_SERVICE, auth: { user, pass }, connectionTimeout: SMTP_TIMEOUT_MS, socketTimeout: SMTP_TIMEOUT_MS })
+      : nodemailer.createTransport({ host, port, secure, auth: { user, pass }, connectionTimeout: SMTP_TIMEOUT_MS, socketTimeout: SMTP_TIMEOUT_MS });
 
     return await transporter.sendMail({
       from: `"${fromName}" <${fromEmail}>`,
-      to,
-      subject,
+      to: safeTo,
+      subject: safeSubject,
       text,
       html,
     });
@@ -174,8 +180,8 @@ const sendEmail = async ({ to, subject, html, text }) => {
       pass,
       fromEmail,
       fromName,
-      to,
-      subject,
+      to: safeTo,
+      subject: safeSubject,
       text,
       html,
     });

@@ -1,15 +1,16 @@
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 const { parsePositiveInt, formatStockErrorMessage } = require('../utils/stockValidation');
+const { assertValidObjectId, formatServerError } = require('../utils/validation');
 
 // ─── GET /api/cart ────────────────────────────────────────────────────────────
 const getCart = async (req, res) => {
   try {
-    const cart = await Cart.findOne({ user: req.user._id }).populate('items.product');
+    const cart = await Cart.findOne({ user: req.user._id }).populate('items.product').lean();
     if (!cart) return res.json({ items: [] });
     res.json(cart);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -21,6 +22,7 @@ const addToCart = async (req, res) => {
     if (!productId || !variantWeight) {
       return res.status(400).json({ message: 'productId and variantWeight are required' });
     }
+    assertValidObjectId(productId, 'product ID');
 
     const qty = parsePositiveInt(quantity);
     if (!qty) {
@@ -64,7 +66,7 @@ const addToCart = async (req, res) => {
     const populated = await cart.populate('items.product');
     res.json({ message: 'Item added to cart', cart: populated });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -72,6 +74,7 @@ const addToCart = async (req, res) => {
 // Update quantity of a specific cart item
 const updateCartItem = async (req, res) => {
   try {
+    assertValidObjectId(req.params.itemId, 'cart item ID');
     const qty = parsePositiveInt(req.body.quantity);
     if (!qty) {
       return res.status(400).json({ message: 'Quantity must be at least 1' });
@@ -100,13 +103,14 @@ const updateCartItem = async (req, res) => {
     const populated = await cart.populate('items.product');
     res.json({ message: 'Cart updated', cart: populated });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── DELETE /api/cart/:itemId ─────────────────────────────────────────────────
 const removeCartItem = async (req, res) => {
   try {
+    assertValidObjectId(req.params.itemId, 'cart item ID');
     const cart = await Cart.findOne({ user: req.user._id });
     if (!cart) return res.status(404).json({ message: 'Cart not found' });
 
@@ -118,7 +122,7 @@ const removeCartItem = async (req, res) => {
     const populated = await cart.populate('items.product');
     res.json({ message: 'Item removed', cart: populated });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -129,7 +133,7 @@ const clearCart = async (req, res) => {
     await Cart.findOneAndUpdate({ user: req.user._id }, { items: [] });
     res.json({ message: 'Cart cleared' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 

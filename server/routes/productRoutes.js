@@ -26,12 +26,14 @@ router.get('/:productId/review-eligibility', authMiddleware, checkReviewEligibil
 router.post('/:productId/reviews', authMiddleware, createOrUpdateReview);
 router.delete('/:productId/reviews/:reviewId', authMiddleware, deleteReview);
 
+// Admin read route (must stay above /:id)
+router.get('/admin/all', authMiddleware, adminMiddleware, getAllProducts);
+
 // Public routes
 router.get('/', getProducts);
 router.get('/:id', getProductById);
 
-// Admin-only routes
-router.get('/admin/all', authMiddleware, adminMiddleware, getAllProducts);
+// Admin-only write routes
 router.post('/', authMiddleware, adminMiddleware, upload.single('image'), createProduct);
 router.put('/:id', authMiddleware, adminMiddleware, upload.single('image'), updateProduct);
 router.delete('/:id', authMiddleware, adminMiddleware, deleteProduct);

@@ -13,4 +13,6 @@ const couponSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+couponSchema.index({ isActive: 1, firstOrderOnly: 1, expiryDate: 1 });
+
 module.exports = mongoose.model('Coupon', couponSchema);

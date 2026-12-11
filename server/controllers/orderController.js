@@ -1,5 +1,6 @@
 const Order = require('../models/Order');
 const User = require('../models/User');
+const { assertValidObjectId, formatServerError } = require('../utils/validation');
 const {
   prepareOrderCheckout,
   aggregateOrderItemQuantities,
@@ -68,7 +69,7 @@ const createOrder = async (req, res) => {
 
     res.status(201).json({ message: 'Order placed successfully', order });
   } catch (error) {
-    res.status(error.status || 500).json({ message: error.message || 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
@@ -78,14 +79,15 @@ const getMyOrders = async (req, res) => {
     const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 }).lean();
     res.json(orders);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── GET /api/orders/:id ──────────────────────────────────────────────────────
 const getOrderById = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id).populate('user', 'firstName lastName email');
+    assertValidObjectId(req.params.id, 'order ID');
+    const order = await Order.findById(req.params.id).populate('user', 'firstName lastName email').lean();
     if (!order) return res.status(404).json({ message: 'Order not found' });
     // Only owner or admin can view
     if (order.user._id.toString() !== req.user._id.toString() && req.user.role !== 'admin') {
@@ -93,26 +95,31 @@ const getOrderById = async (req, res) => {
     }
     res.json(order);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── GET /api/orders (admin) ──────────────────────────────────────────────────
 const getAllOrders = async (req, res) => {
   try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 500);
+    const page = Math.max(Number(req.query.page) || 1, 1);
     const orders = await Order.find()
       .populate('user', 'firstName lastName email phone')
       .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
       .lean();
     res.json(orders);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── PUT /api/orders/:id/status (admin) ───────────────────────────────────────
 const updateOrderStatus = async (req, res) => {
   try {
+    assertValidObjectId(req.params.id, 'order ID');
     const { status } = req.body;
     const validStatuses = ['Processing', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled', 'Failed'];
     if (!validStatuses.includes(status)) {
@@ -179,13 +186,14 @@ const updateOrderStatus = async (req, res) => {
 
     res.json({ message: 'Order status updated', order });
   } catch (error) {
-    res.status(error.status || 500).json({ message: error.message || 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── POST /api/orders/:id/cancel-request (customer) ─────────────────────────
 const requestOrderCancellation = async (req, res) => {
   try {
+    assertValidObjectId(req.params.id, 'order ID');
     const { reason, otherReason } = req.body;
     if (!reason || !reason.trim()) {
       return res.status(400).json({ message: 'Please select a reason for cancellation' });
@@ -228,26 +236,31 @@ const requestOrderCancellation = async (req, res) => {
     await order.save();
     res.json({ message: 'Cancellation request submitted to admin', order });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── GET /api/orders/cancellations (admin: separated cancellation space) ────────
 const getCancellationRequests = async (req, res) => {
   try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 500);
+    const page = Math.max(Number(req.query.page) || 1, 1);
     const orders = await Order.find({ 'cancellationRequest.isRequested': true })
       .populate('user', 'firstName lastName email phone')
       .sort({ 'cancellationRequest.requestedAt': -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
       .lean();
     res.json(orders);
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── PUT /api/orders/:id/review-cancellation (admin) ──────────────────────────
 const reviewCancellationRequest = async (req, res) => {
   try {
+    assertValidObjectId(req.params.id, 'order ID');
     const { action, comment } = req.body; // action: 'approve' or 'reject'
     if (!['approve', 'reject'].includes(action)) {
       return res.status(400).json({ message: 'Action must be "approve" or "reject"' });
@@ -330,30 +343,32 @@ const reviewCancellationRequest = async (req, res) => {
       order: rejectedOrder,
     });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 
 // ─── GET /api/orders/stats (admin dashboard) ──────────────────────────────────
 const getOrderStats = async (req, res) => {
   try {
-    const totalOrders = await Order.countDocuments();
-    const pendingCancellations = await Order.countDocuments({ 'cancellationRequest.status': 'Pending' });
-    const totalUsers = await User.countDocuments({ role: 'user' });
-
-    const revenueAgg = await Order.aggregate([
-      { $match: { status: { $nin: ['Cancelled', 'Failed'] } } },
-      { $group: { _id: null, total: { $sum: '$totalAmount' } } }
+    const [totalOrders, pendingCancellations, totalUsers, revenueAgg, recentOrders] = await Promise.all([
+      Order.countDocuments(),
+      Order.countDocuments({ 'cancellationRequest.status': 'Pending' }),
+      User.countDocuments({ role: 'user' }),
+      Order.aggregate([
+        { $match: { status: { $nin: ['Cancelled', 'Failed'] } } },
+        { $group: { _id: null, total: { $sum: '$totalAmount' } } },
+      ]),
+      Order.find()
+        .populate('user', 'firstName lastName email')
+        .sort({ createdAt: -1 })
+        .limit(6)
+        .lean(),
     ]);
     const totalRevenue = revenueAgg[0]?.total || 0;
 
-    const recentOrders = await Order.find()
-      .populate('user', 'firstName lastName email')
-      .sort({ createdAt: -1 })
-      .limit(6);
     res.json({ totalOrders, pendingCancellations, totalUsers, totalRevenue, recentOrders });
   } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    formatServerError(res, error);
   }
 };
 

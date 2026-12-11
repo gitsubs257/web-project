@@ -2,12 +2,7 @@ const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 const { parsePositiveInt, formatStockErrorMessage } = require('./stockValidation');
 const { validateAndCalculateCoupon } = require('./couponValidation');
-
-const createHttpError = (status, message) => {
-  const err = new Error(message);
-  err.status = status;
-  return err;
-};
+const { createHttpError, isValidObjectId } = require('./validation');
 
 /**
  * Validate items, verify live variant stock, compute subtotal/discount/total, and return checkout snapshot.
@@ -17,6 +12,16 @@ const prepareOrderCheckout = async ({ items, userId, couponCode }) => {
   if (!Array.isArray(items) || items.length === 0) {
     throw createHttpError(400, 'No items in order');
   }
+
+  for (const item of items) {
+    if (!isValidObjectId(item.productId)) {
+      throw createHttpError(400, 'Invalid product ID in order items');
+    }
+  }
+
+  const uniqueProductIds = [...new Set(items.map((i) => String(i.productId)))];
+  const products = await Product.find({ _id: { $in: uniqueProductIds } }).lean();
+  const productMap = new Map(products.map((p) => [p._id.toString(), p]));
 
   let subtotal = 0;
   const orderItems = [];
@@ -28,7 +33,7 @@ const prepareOrderCheckout = async ({ items, userId, couponCode }) => {
       throw createHttpError(400, 'Item quantity must be at least 1');
     }
 
-    const product = await Product.findById(item.productId);
+    const product = productMap.get(String(item.productId));
     if (!product) {
       throw createHttpError(404, `Product ${item.productId} not found`);
     }
@@ -162,19 +167,20 @@ const reserveOrderStock = async (aggregatedQuantities) => {
   return decrementedEntries;
 };
 
-/** Remove ordered items from the user's cart after order creation. */
+/** Remove ordered items from the user's cart atomically after order creation. */
 const removeOrderedItemsFromCart = async (userId, items) => {
-  const cart = await Cart.findOne({ user: userId });
-  if (!cart) return;
+  if (!Array.isArray(items) || items.length === 0) return;
 
-  cart.items = cart.items.filter((cartItem) => {
-    return !items.some(
-      (orderedItem) =>
-        cartItem.product.toString() === String(orderedItem.productId) &&
-        cartItem.variantWeight === orderedItem.variantWeight
-    );
-  });
-  await cart.save();
+  const pullConditions = items
+    .filter((i) => isValidObjectId(i.productId) && i.variantWeight)
+    .map((i) => ({ product: i.productId, variantWeight: i.variantWeight }));
+
+  if (pullConditions.length === 0) return;
+
+  await Cart.findOneAndUpdate(
+    { user: userId },
+    { $pull: { items: { $or: pullConditions } } }
+  );
 };
 
 module.exports = {
