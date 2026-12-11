@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useCart } from '../../context/CartContext.jsx'
@@ -19,12 +19,53 @@ export default function ProductCard({ product }) {
   // Default to first variant
   const [selectedVariant, setSelectedVariant] = useState(product.variants?.[0] || null)
   const [adding, setAdding] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const dropdownRef = useRef(null)
 
   const imageUrl = getImageUrl(product.image)
 
-  const handleVariantChange = (e) => {
-    const variant = product.variants.find((v) => v.weight === e.target.value)
+  useEffect(() => {
+    if (!menuOpen) return
+    const handleOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setMenuOpen(false)
+      }
+    }
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', handleOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [menuOpen])
+
+  const handleVariantSelect = (variant) => {
+    if (!variant || variant.stock < 1) return
     setSelectedVariant(variant)
+    setMenuOpen(false)
+  }
+
+  const handleDropdownKeyDown = (e) => {
+    const enabledVariants = product.variants.filter((v) => v.stock >= 1)
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!menuOpen) {
+        setMenuOpen(true)
+        return
+      }
+      if (enabledVariants.length === 0) return
+      const currentIdx = enabledVariants.findIndex((v) => v.weight === selectedVariant?.weight)
+      const nextIdx =
+        e.key === 'ArrowDown'
+          ? (currentIdx + 1) % enabledVariants.length
+          : (currentIdx - 1 + enabledVariants.length) % enabledVariants.length
+      setSelectedVariant(enabledVariants[nextIdx])
+    } else if (e.key === 'Tab') {
+      setMenuOpen(false)
+    }
   }
 
   const handleAddToCart = async (e) => {
@@ -59,7 +100,7 @@ export default function ProductCard({ product }) {
   }
 
   return (
-    <article className="product-card">
+    <article className={`product-card${menuOpen ? ' dropdown-open' : ''}`}>
       <span className="product-card-badge">{getBadgeText(product.name)}</span>
       {/* Image */}
       <div
@@ -88,7 +129,7 @@ export default function ProductCard({ product }) {
 
       {/* Body */}
       <div className="product-card-body">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.35rem' }}>
           <span className="product-card-category">{product.category}</span>
           {product.numReviews > 0 ? (
             <div style={{ fontSize: '0.72rem', color: '#eab308', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -116,19 +157,56 @@ export default function ProductCard({ product }) {
 
         {/* Variant selector + price */}
         <div className="variant-select-row">
-          <select
-            id={`variant-${product._id}`}
-            className="variant-select"
-            value={selectedVariant?.weight || ''}
-            onChange={handleVariantChange}
-            aria-label="Select weight"
-          >
-            {product.variants.map((v) => (
-              <option key={v.weight} value={v.weight} disabled={v.stock < 1}>
-                {v.weight}{v.stock < 1 ? ' (Out of stock)' : ''}
-              </option>
-            ))}
-          </select>
+          <div className="variant-dropdown" ref={dropdownRef}>
+            <button
+              type="button"
+              id={`variant-${product._id}`}
+              className={`variant-select variant-dropdown-trigger${menuOpen ? ' open' : ''}`}
+              aria-haspopup="listbox"
+              aria-expanded={menuOpen}
+              aria-label="Select weight"
+              onClick={() => setMenuOpen((o) => !o)}
+              onKeyDown={handleDropdownKeyDown}
+            >
+              <span className="truncate">{selectedVariant?.weight || ''}</span>
+              <svg
+                className="variant-dropdown-chevron"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                aria-hidden="true"
+              >
+                <path d="M6 8l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+
+            {menuOpen && (
+              <ul
+                role="listbox"
+                className="variant-dropdown-menu"
+                aria-label={`${product.name} package weights`}
+              >
+                {product.variants.map((v) => {
+                  const isSelected = selectedVariant?.weight === v.weight
+                  const disabled = v.stock < 1
+                  return (
+                    <li
+                      key={v.weight}
+                      role="option"
+                      aria-selected={isSelected}
+                      aria-disabled={disabled}
+                      className={`variant-dropdown-option${isSelected ? ' selected' : ''}${disabled ? ' disabled' : ''}`}
+                      onClick={() => handleVariantSelect(v)}
+                    >
+                      <span>{v.weight}</span>
+                      {disabled && <span className="variant-option-tag">Out of stock</span>}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
           <span className="product-price">
             ₹{selectedVariant?.price ?? '—'}
           </span>

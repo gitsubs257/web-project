@@ -49,6 +49,10 @@ export function PwaProvider({ children }) {
   } = useRegisterSW({
     onRegisteredSW(_swUrl, registration) {
       registrationRef.current = registration || null
+      if (registration) {
+        lastCheckRef.current = Date.now()
+        registration.update().catch(() => {})
+      }
     },
     onRegisterError(error) {
       console.error('Service worker registration error:', error)
