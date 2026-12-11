@@ -69,9 +69,9 @@ export default function Navbar() {
                 style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
               />
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1 }}>
-              <span style={{ fontSize: '1.25rem', letterSpacing: '0.04em' }}>Nethaji <span>Tea</span></span>
-              <span style={{ fontFamily: 'var(--font-script)', fontSize: '0.95rem', color: 'var(--gold-dark)', fontWeight: 400 }}>Est. 1985</span>
+            <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.1, minWidth: 0 }}>
+              <span className="navbar-logo-title">Nethaji <span>Tea</span></span>
+              <span className="navbar-logo-sub">Est. 1985</span>
             </div>
           </Link>
 
