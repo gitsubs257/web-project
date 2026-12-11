@@ -16,6 +16,7 @@ const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage.js
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage.jsx'))
 
 // User pages
+const BrewGuidePage = lazy(() => import('./pages/user/BrewGuidePage.jsx'))
 const ProductDetailPage = lazy(() => import('./pages/user/ProductDetailPage.jsx'))
 const CartPage = lazy(() => import('./pages/user/CartPage.jsx'))
 const CheckoutPage = lazy(() => import('./pages/user/CheckoutPage.jsx'))
@@ -43,11 +44,12 @@ export default function App() {
         <PwaOverlay />
         <Suspense fallback={<div className="page-wrapper"><LoadingSpinner /></div>}>
           <Routes>
-        {/* Public auth routes */}
+        {/* Public routes */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+        <Route path="/brew-craft" element={<BrewGuidePage />} />
 
         {/* Protected routes: redirect to /login if not authenticated */}
         <Route element={<PrivateRoute />}>

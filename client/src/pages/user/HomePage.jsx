@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import Navbar from '../../components/common/Navbar.jsx'
 import Footer from '../../components/common/Footer.jsx'
 import ProductCard from '../../components/user/ProductCard.jsx'
@@ -69,9 +70,9 @@ export default function HomePage() {
               <a href="#products" className="btn-hero-primary" id="hero-shop-now">
                 <span>🍃</span> Explore Collection
               </a>
-              <a href="#brewing" className="btn-hero-secondary">
-                <span>🍵</span> The Brewing Ritual
-              </a>
+              <Link to="/brew-craft" className="btn-hero-secondary" id="hero-brew-craft">
+                <span>🍵</span> Brew Craft
+              </Link>
             </div>
 
             {/* Hero Trust / Stats Ribbon */}
@@ -288,55 +289,6 @@ export default function HomePage() {
                     </span>
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Interactive Brewing Ritual Guide ── */}
-        <section id="brewing" className="brewing-section">
-          <div className="container">
-            <div className="section-eyebrow">The Connoisseur's Guide</div>
-            <h2 className="section-title">The Art of the Royal Brew</h2>
-            <p className="section-subtitle">
-              Follow these simple master steps to unlock the full malty flavor and brisk liquor of Nethaji Tea
-            </p>
-
-            <div className="brewing-grid">
-              <div className="brew-card">
-                <span className="brew-step-number">STEP 01</span>
-                <div className="brew-icon">💧</div>
-                <h3 className="brew-title">Fresh Mountain Water</h3>
-                <p className="brew-text">
-                  Bring freshly drawn spring or filtered water to a vigorous rolling boil (95°C – 100°C).
-                </p>
-              </div>
-
-              <div className="brew-card">
-                <span className="brew-step-number">STEP 02</span>
-                <div className="brew-icon">🥄</div>
-                <h3 className="brew-title">The Golden Measure</h3>
-                <p className="brew-text">
-                  Add 1 generous teaspoon (approx. 2.5g) of Nethaji Tea per cup into your heated brewing pot.
-                </p>
-              </div>
-
-              <div className="brew-card">
-                <span className="brew-step-number">STEP 03</span>
-                <div className="brew-icon">⏳</div>
-                <h3 className="brew-title">Infuse & Steep</h3>
-                <p className="brew-text">
-                  Allow the leaves to steep gently for 3 to 4 minutes to release rich amber liquor and volatile aromatics.
-                </p>
-              </div>
-
-              <div className="brew-card">
-                <span className="brew-step-number">STEP 04</span>
-                <div className="brew-icon">🥛</div>
-                <h3 className="brew-title">Savour Your Cup</h3>
-                <p className="brew-text">
-                  Strain into a fine cup. Enjoy as a pure black infusion or with warm milk and a pinch of cardamom.
-                </p>
               </div>
             </div>
           </div>

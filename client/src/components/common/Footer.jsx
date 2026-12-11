@@ -46,6 +46,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/brew-craft" style={{ color: '#fef08a', fontWeight: 600, textDecoration: 'none', transition: 'color 0.2s' }}>
+                  🔥 Brew Craft (Water &amp; Milk Guide)
+                </Link>
+              </li>
+              <li>
                 <Link to="/orders" style={{ color: '#d6d3d1', textDecoration: 'none', transition: 'color 0.2s' }}>
                   📦 Track Orders
                 </Link>

@@ -30,6 +30,15 @@ const CartIcon = () => (
     <path d="M16 10a4 4 0 01-8 0"/>
   </svg>
 )
+const BrewIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+    <path d="M17 8h1a4 4 0 010 8h-1"/>
+    <path d="M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4V8z"/>
+    <line x1="6" y1="2" x2="6" y2="4"/>
+    <line x1="10" y1="2" x2="10" y2="4"/>
+    <line x1="14" y1="2" x2="14" y2="4"/>
+  </svg>
+)
 
 export default function Navbar() {
   const { isAuthenticated, user } = useAuth()
@@ -76,6 +85,16 @@ export default function Navbar() {
           >
             <HomeIcon />
             <span>Home</span>
+          </Link>
+
+          <Link
+            to="/brew-craft"
+            id="nav-brew-craft"
+            className={`nav-icon-btn${isActive('/brew-craft') ? ' active' : ''}`}
+            aria-label="Brew Craft"
+          >
+            <BrewIcon />
+            <span>Brew Craft</span>
           </Link>
 
           {isAuthenticated && (
@@ -146,12 +165,10 @@ export default function Navbar() {
         <HomeIcon />
         <span>Home</span>
       </Link>
-      <a href="/#products" id="mobile-nav-teas" className="mobile-nav-btn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
-        </svg>
-        <span>Assam Teas</span>
-      </a>
+      <Link to="/brew-craft" id="mobile-nav-brew" className={`mobile-nav-btn${isActive('/brew-craft') ? ' active' : ''}`}>
+        <BrewIcon />
+        <span>Brew Craft</span>
+      </Link>
       <Link to={isAuthenticated ? "/cart" : "/login"} id="mobile-nav-cart" className={`mobile-nav-btn${isActive('/cart') ? ' active' : ''}`}>
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <CartIcon />

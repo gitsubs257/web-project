@@ -1264,16 +1264,114 @@ h1, h2, h3, h4, h5, h6 {
   font-size: 0.875rem;
 }
 
-/* ── The Art of the Perfect Brew ── */
+/* ── The Art of the Perfect Brew (Brew Craft Page) ── */
+.brew-page-hero {
+  padding: 3rem 1.5rem 2.25rem;
+  background: linear-gradient(180deg, #fcfbf7 0%, #f3efe4 100%);
+  border-bottom: 1px solid rgba(197, 155, 39, 0.25);
+}
+.brew-quick-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.brew-jump-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-full);
+  background: var(--white);
+  color: var(--tea-deep);
+  border: 1.5px solid rgba(197, 155, 39, 0.35);
+  font-size: 0.84375rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all var(--transition-fast);
+}
+.brew-jump-pill:hover {
+  border-color: var(--tea-green);
+  background: var(--tea-green-pale);
+  color: var(--tea-green-dark);
+}
+.brew-jump-cta {
+  background: var(--tea-green-dark);
+  color: var(--white);
+  border-color: var(--tea-green-dark);
+}
+.brew-jump-cta:hover {
+  background: var(--tea-green);
+  color: var(--white);
+  border-color: var(--tea-green);
+}
+
 .brewing-section {
-  padding: 5rem 1.5rem;
+  padding: 3.75rem 1.5rem;
   background: #ffffff;
 }
+.brew-section-tinted {
+  background: #f9f7f2;
+  border-top: 1px solid rgba(197, 155, 39, 0.16);
+  border-bottom: 1px solid rgba(197, 155, 39, 0.16);
+}
+.brew-method-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+.brew-method-badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.28rem 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--tea-green-pale);
+  color: var(--tea-green-dark);
+  border: 1px solid rgba(58, 107, 74, 0.2);
+}
+.brew-method-badge-gold {
+  background: var(--gold-pale);
+  color: #785a12;
+  border-color: rgba(197, 155, 39, 0.35);
+}
+.brew-ratio-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.brew-ratio-chips span {
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: var(--tea-deep);
+  background: var(--cream);
+  border: 1px solid rgba(197, 155, 39, 0.28);
+  border-radius: var(--radius-full);
+  padding: 0.35rem 0.75rem;
+  white-space: nowrap;
+}
+
 .brewing-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: 1.5rem;
-  margin-top: 2.5rem;
+  margin-top: 2rem;
+}
+.brew-tips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1.25rem;
+}
+.brew-tip-card {
+  background: var(--cream);
+  border: 1.5px solid rgba(197, 155, 39, 0.22);
+  border-radius: var(--radius-lg);
+  padding: 1.35rem;
 }
 .brew-card {
   background: var(--cream);
@@ -2408,6 +2506,10 @@ section[id] {
   .heritage-box { padding: 2rem 1.25rem; }
   .luxury-page-title { font-size: 1.65rem; }
   .luxury-page-subtitle { font-size: 1rem; }
+  .brew-page-hero { padding: 2rem 0 1.5rem; }
+  .brewing-section { padding: 2.5rem 0; }
+  .brewing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
+  .brew-card { padding: 2rem 1rem 1.4rem; }
 }
 
 @media (max-width: 480px) {
@@ -2452,6 +2554,7 @@ section[id] {
   .pillars-grid { grid-template-columns: 1fr; }
   .testimonials-grid { grid-template-columns: 1fr; }
   .brewing-grid { grid-template-columns: 1fr; }
+  .brew-tips-grid { grid-template-columns: 1fr; }
   .connoisseur-profile-card { padding: 1.25rem; }
 }
 

@@ -196,7 +196,11 @@ export default function LoginPage() {
           <Link to="/register" id="go-to-register">Create one</Link>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.9rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.9rem' }}>
+          <Link to="/brew-craft" id="auth-brew-craft-link" className="pwa-auth-install-btn" style={{ textDecoration: 'none' }}>
+            <span>🍵</span>
+            <span>Brew Craft Guide</span>
+          </Link>
           <InstallAppButton variant="auth" />
         </div>
       </div>
