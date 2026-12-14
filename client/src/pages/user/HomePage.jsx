@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import Navbar from '../../components/common/Navbar.jsx'
 import Footer from '../../components/common/Footer.jsx'
 import ProductCard from '../../components/user/ProductCard.jsx'
@@ -12,6 +12,7 @@ import {
 } from '../../utils/couponFormat.js'
 
 export default function HomePage() {
+  const location = useLocation()
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -39,6 +40,15 @@ export default function HomePage() {
       })
       .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (!location.hash) return
+    const targetId = location.hash.slice(1)
+    const timer = window.setTimeout(() => {
+      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' })
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [location.hash])
 
   // Derive categories from products
   const categories = ['All', ...new Set(products.map((p) => p.category))]

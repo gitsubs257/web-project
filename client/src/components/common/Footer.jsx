@@ -66,9 +66,9 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <a href="/#faq" style={{ color: '#d6d3d1', textDecoration: 'none', transition: 'color 0.2s' }}>
+                <Link to="/#faq" style={{ color: '#d6d3d1', textDecoration: 'none', transition: 'color 0.2s' }}>
                   ❓ Oddanchatram Tea FAQ
-                </a>
+                </Link>
               </li>
             </ul>
           </div>

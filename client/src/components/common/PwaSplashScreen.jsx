@@ -1,26 +1,18 @@
 import { useEffect, useState } from 'react'
 
-const SPLASH_HOLD_MS = 1700
-const SPLASH_UNMOUNT_MS = 2050
-const SESSION_KEY = 'ntc_pwa_splash_seen'
+const SPLASH_HOLD_MS = 950
+const SPLASH_UNMOUNT_MS = 1250
+
+let hasCompletedLaunchSplash = false
 
 function shouldShowLaunchSplash() {
-  if (typeof window === 'undefined') return false
+  if (typeof window === 'undefined' || hasCompletedLaunchSplash) return false
 
   const path = window.location.pathname || ''
   const hash = window.location.hash || ''
   // Do not delay OAuth callback or password reset handoffs
   if (hash.includes('google_token=') || path.startsWith('/reset-password')) {
     return false
-  }
-
-  try {
-    if (window.sessionStorage.getItem(SESSION_KEY) === '1') {
-      return false
-    }
-    window.sessionStorage.setItem(SESSION_KEY, '1')
-  } catch {
-    // Fallback if storage is restricted
   }
 
   return true
@@ -34,8 +26,13 @@ export default function PwaSplashScreen() {
     document.documentElement.classList.remove('pwa-booting')
     if (!visible) return undefined
 
-    const exitTimer = window.setTimeout(() => setExiting(true), SPLASH_HOLD_MS)
-    const unmountTimer = window.setTimeout(() => setVisible(false), SPLASH_UNMOUNT_MS)
+    const exitTimer = window.setTimeout(() => {
+      hasCompletedLaunchSplash = true
+      setExiting(true)
+    }, SPLASH_HOLD_MS)
+    const unmountTimer = window.setTimeout(() => {
+      setVisible(false)
+    }, SPLASH_UNMOUNT_MS)
 
     return () => {
       window.clearTimeout(exitTimer)

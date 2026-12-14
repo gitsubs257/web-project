@@ -145,7 +145,7 @@
     <script>
       try {
         var h = window.location.hash || '', p = window.location.pathname || '';
-        if (!sessionStorage.getItem('ntc_pwa_splash_seen') && h.indexOf('google_token=') === -1 && p.indexOf('/reset-password') !== 0) {
+        if (h.indexOf('google_token=') === -1 && p.indexOf('/reset-password') !== 0) {
           document.documentElement.classList.add('pwa-booting');
         }
       } catch (e) {}
