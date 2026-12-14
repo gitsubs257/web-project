@@ -14,8 +14,8 @@ export default defineConfig({
         short_name: 'Nethaji Tea',
         description:
           'Best Tea in Tamil Nadu, Oddanchatram — Authentic Upper Assam estate CTC, Rose, Masala, and Green tea crafted since 1985.',
-        theme_color: '#1b4d3e',
-        background_color: '#fcfbf7',
+        theme_color: '#0f2417',
+        background_color: '#0f2417',
         display: 'standalone',
         display_override: ['standalone', 'minimal-ui'],
         orientation: 'any',

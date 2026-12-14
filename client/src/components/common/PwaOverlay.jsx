@@ -1,4 +1,5 @@
 import { usePwa } from '../../context/PwaContext.jsx'
+import PwaSplashScreen from './PwaSplashScreen.jsx'
 
 const DownloadIcon = ({ size = 16 }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} style={{ width: size, height: size, flexShrink: 0 }}>
@@ -108,6 +109,7 @@ export function PwaOverlay() {
 
   return (
     <>
+      <PwaSplashScreen />
       {updateReadyBanner && (
         <div className="pwa-update-banner" role="status" aria-live="polite">
           <span>A new version of Nethaji Tea is ready.</span>

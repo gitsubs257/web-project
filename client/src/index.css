@@ -2859,3 +2859,341 @@ section[id] {
   color: var(--tea-deep);
 }
 
+/* ── Luxury 2-Second Responsive PWA Splash Screen ── */
+html.pwa-booting body {
+  background: #0f2417;
+}
+.pwa-splash {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 99999;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(1rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+  background: radial-gradient(circle at 50% 42%, #1d4a2e 0%, #0f2417 58%, #07120b 100%);
+  color: var(--white);
+  text-align: center;
+  user-select: none;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 350ms cubic-bezier(0.22, 1, 0.36, 1), transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pwa-splash.is-exiting {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.pwa-splash-aura {
+  position: absolute;
+  width: clamp(240px, 65vmin, 620px);
+  height: clamp(240px, 65vmin, 620px);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.24) 0%, rgba(23, 72, 45, 0.16) 45%, transparent 72%);
+  filter: blur(18px);
+  animation: pwaSplashAuraPulse 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.pwa-splash-particles span {
+  position: absolute;
+  bottom: -12px;
+  width: clamp(4px, 0.7vmin, 7px);
+  height: clamp(4px, 0.7vmin, 7px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fef08a 0%, rgba(212, 175, 55, 0.2) 70%, transparent 100%);
+  opacity: 0;
+  animation: pwaSplashFloat 2s ease-out infinite;
+  pointer-events: none;
+}
+.pwa-splash-particles span:nth-child(1) { left: 16%; animation-delay: 0.05s; }
+.pwa-splash-particles span:nth-child(2) { left: 32%; animation-delay: 0.35s; }
+.pwa-splash-particles span:nth-child(3) { left: 48%; animation-delay: 0.18s; }
+.pwa-splash-particles span:nth-child(4) { left: 64%; animation-delay: 0.52s; }
+.pwa-splash-particles span:nth-child(5) { left: 78%; animation-delay: 0.25s; }
+.pwa-splash-particles span:nth-child(6) { left: 88%; animation-delay: 0.45s; }
+
+.pwa-splash-frame {
+  position: absolute;
+  inset: clamp(10px, 2.8vmin, 28px);
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  border-radius: clamp(10px, 2vmin, 22px);
+  pointer-events: none;
+}
+.pwa-corner {
+  position: absolute;
+  width: clamp(14px, 3vmin, 28px);
+  height: clamp(14px, 3vmin, 28px);
+  border-color: rgba(232, 202, 112, 0.78);
+  border-style: solid;
+  border-width: 0;
+}
+.pwa-corner-tl { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: clamp(8px, 1.8vmin, 18px); }
+.pwa-corner-tr { top: -1px; right: -1px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: clamp(8px, 1.8vmin, 18px); }
+.pwa-corner-bl { bottom: -1px; left: -1px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: clamp(8px, 1.8vmin, 18px); }
+.pwa-corner-br { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: clamp(8px, 1.8vmin, 18px); }
+
+.pwa-splash-core {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: min(92vw, 640px);
+  padding: 0 clamp(0.5rem, 2vw, 1.5rem);
+  animation: pwaSplashEnter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pwa-splash-steam {
+  width: clamp(46px, 9vmin, 76px);
+  height: auto;
+  margin-bottom: clamp(0.2rem, 0.8vmin, 0.45rem);
+  overflow: visible;
+}
+.pwa-splash-steam path {
+  stroke: rgba(254, 240, 138, 0.75);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 26 14;
+  animation: pwaSplashSteam 1.8s ease-in-out infinite;
+}
+.pwa-splash-steam path:nth-child(2) {
+  stroke: rgba(232, 202, 112, 0.9);
+  animation-delay: 0.25s;
+}
+.pwa-splash-steam path:nth-child(3) {
+  animation-delay: 0.5s;
+}
+
+.pwa-splash-crest-wrap {
+  position: relative;
+  width: clamp(88px, 20vmin, 164px);
+  height: clamp(88px, 20vmin, 164px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: clamp(0.75rem, 2.2vmin, 1.4rem);
+}
+
+.pwa-splash-ring-outer {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(232, 202, 112, 0.48);
+  animation: pwaSplashOrbit 10s linear infinite;
+}
+
+.pwa-splash-ring-inner {
+  position: absolute;
+  inset: -5%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(254, 240, 138, 0.8) 85deg, transparent 175deg, rgba(212, 175, 55, 0.5) 260deg, transparent 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  animation: pwaSplashOrbitReverse 3s linear infinite;
+}
+
+.pwa-splash-logo-shell {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  padding: clamp(3px, 0.6vmin, 6px);
+  background: var(--gold-gradient);
+  box-shadow: 0 0 36px rgba(212, 175, 55, 0.42), 0 12px 28px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: pwaSplashPop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.pwa-splash-logo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  background: #ffffff;
+}
+
+.pwa-splash-eyebrow {
+  font-size: clamp(0.625rem, 1.6vmin, 0.8125rem);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+  margin-bottom: clamp(0.25rem, 0.8vmin, 0.45rem);
+  opacity: 0;
+  animation: pwaSplashTextUp 450ms ease-out 180ms forwards;
+}
+
+.pwa-splash-script {
+  font-family: var(--font-script);
+  font-size: clamp(1.35rem, 3.8vmin, 2.35rem);
+  color: #fef08a;
+  line-height: 1.05;
+  margin-bottom: clamp(0.15rem, 0.5vmin, 0.3rem);
+  opacity: 0;
+  animation: pwaSplashTextUp 450ms ease-out 260ms forwards;
+}
+
+.pwa-splash-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 4.6vw, 2.85rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.12;
+  margin: 0 0 clamp(0.35rem, 1vmin, 0.65rem);
+  background: linear-gradient(100deg, #f3e5ab 0%, #ffffff 30%, #d4af37 52%, #fff8dc 74%, #e8ca70 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+  animation: pwaSplashTextUp 480ms ease-out 340ms forwards, pwaSplashShimmer 1.7s linear 200ms infinite;
+}
+
+.pwa-splash-tagline {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(0.875rem, 2.2vmin, 1.25rem);
+  color: rgba(255, 255, 255, 0.84);
+  margin: 0 0 clamp(1rem, 3vmin, 1.75rem);
+  opacity: 0;
+  animation: pwaSplashTextUp 450ms ease-out 420ms forwards;
+}
+
+.pwa-splash-progress-wrap {
+  width: clamp(160px, 46vw, 300px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  opacity: 0;
+  animation: pwaSplashTextUp 400ms ease-out 350ms forwards;
+}
+
+.pwa-splash-progress-track {
+  width: 100%;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  position: relative;
+}
+
+.pwa-splash-progress-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, #967215 0%, #f3e5ab 55%, #ffffff 100%);
+  box-shadow: 0 0 12px rgba(254, 240, 138, 0.75);
+  transform-origin: left center;
+  animation: pwaSplashProgress 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pwa-splash-status {
+  font-size: clamp(0.65rem, 1.5vmin, 0.78rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(243, 229, 171, 0.78);
+  font-weight: 600;
+}
+
+@media (max-height: 520px) {
+  .pwa-splash-steam {
+    width: 38px;
+    margin-bottom: 0.1rem;
+  }
+  .pwa-splash-crest-wrap {
+    width: clamp(64px, 16vh, 92px);
+    height: clamp(64px, 16vh, 92px);
+    margin-bottom: 0.45rem;
+  }
+  .pwa-splash-script {
+    font-size: 1.15rem;
+  }
+  .pwa-splash-title {
+    font-size: clamp(1.1rem, 4vw, 1.75rem);
+    margin-bottom: 0.2rem;
+  }
+  .pwa-splash-tagline {
+    margin-bottom: 0.6rem;
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-splash-aura,
+  .pwa-splash-particles span,
+  .pwa-splash-steam path,
+  .pwa-splash-ring-outer,
+  .pwa-splash-ring-inner,
+  .pwa-splash-title {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .pwa-splash-eyebrow,
+  .pwa-splash-script,
+  .pwa-splash-tagline,
+  .pwa-splash-progress-wrap {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
+@keyframes pwaSplashEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pwaSplashPop {
+  from { opacity: 0; transform: scale(0.76); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes pwaSplashTextUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes pwaSplashShimmer {
+  from { background-position: 200% center; }
+  to { background-position: -20% center; }
+}
+@keyframes pwaSplashOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes pwaSplashOrbitReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+@keyframes pwaSplashAuraPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.78; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+@keyframes pwaSplashSteam {
+  0% { stroke-dashoffset: 0; opacity: 0.25; transform: translateY(2px); }
+  50% { stroke-dashoffset: -18; opacity: 0.95; transform: translateY(-3px); }
+  100% { stroke-dashoffset: -40; opacity: 0.2; transform: translateY(-6px); }
+}
+@keyframes pwaSplashFloat {
+  0% { transform: translateY(0) scale(0.7); opacity: 0; }
+  25% { opacity: 0.75; }
+  100% { transform: translateY(-75vh) scale(1.2); opacity: 0; }
+}
+@keyframes pwaSplashProgress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+
