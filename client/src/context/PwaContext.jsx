@@ -47,12 +47,22 @@ export function PwaProvider({ children }) {
     needRefresh: [needRefresh],
     updateServiceWorker,
   } = useRegisterSW({
+    immediate: true,
     onRegisteredSW(_swUrl, registration) {
       registrationRef.current = registration || null
-      if (registration) {
-        lastCheckRef.current = Date.now()
-        registration.update().catch(() => {})
+      if (!registration) return
+
+      // Clear any previously stuck waiting worker from older releases
+      if (registration.waiting) {
+        try {
+          registration.waiting.postMessage({ type: 'SKIP_WAITING' })
+        } catch {
+          // ignore
+        }
       }
+
+      lastCheckRef.current = Date.now()
+      registration.update().catch(() => {})
     },
     onRegisterError(error) {
       console.error('Service worker registration error:', error)
@@ -85,14 +95,27 @@ export function PwaProvider({ children }) {
     }
   }, [])
 
-  // Periodically and on foreground check Vercel for new app versions
+  // Periodically and on foreground check Vercel for new app versions (skip during checkout/admin)
   useEffect(() => {
     const checkForUpdates = () => {
+      if (
+        window.location.pathname.startsWith('/checkout') ||
+        window.location.pathname.startsWith('/admin')
+      ) {
+        return
+      }
       const reg = registrationRef.current
       if (!reg) return
       const now = Date.now()
-      if (now - lastCheckRef.current < 30_000) return
+      if (now - lastCheckRef.current < 15_000) return
       lastCheckRef.current = now
+      if (reg.waiting) {
+        try {
+          reg.waiting.postMessage({ type: 'SKIP_WAITING' })
+        } catch {
+          // ignore
+        }
+      }
       reg.update().catch(() => {})
     }
 
@@ -108,6 +131,28 @@ export function PwaProvider({ children }) {
       window.clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('focus', checkForUpdates)
+    }
+  }, [])
+
+  // Guarantee page reloads cleanly when an existing Service Worker is replaced by an update (outside checkout/admin)
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return undefined
+    const hadController = Boolean(navigator.serviceWorker.controller)
+    let reloaded = false
+    const onControllerChange = () => {
+      if (!hadController || reloaded) return
+      if (
+        window.location.pathname.startsWith('/checkout') ||
+        window.location.pathname.startsWith('/admin')
+      ) {
+        return
+      }
+      reloaded = true
+      window.location.reload()
+    }
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange)
+    return () => {
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
     }
   }, [])
 

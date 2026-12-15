@@ -5,22 +5,33 @@ const SPLASH_UNMOUNT_MS = 1250
 
 let hasCompletedLaunchSplash = false
 
-function shouldShowLaunchSplash() {
-  if (typeof window === 'undefined' || hasCompletedLaunchSplash) return false
-
+function isExcludedSplashRoute() {
+  if (typeof window === 'undefined') return true
   const path = window.location.pathname || ''
   const hash = window.location.hash || ''
-  // Do not delay OAuth callback or password reset handoffs
-  if (hash.includes('google_token=') || path.startsWith('/reset-password')) {
-    return false
-  }
+  return hash.includes('google_token=') || path.startsWith('/reset-password')
+}
 
-  return true
+function shouldShowLaunchSplash() {
+  if (typeof window === 'undefined' || hasCompletedLaunchSplash) return false
+  return !isExcludedSplashRoute()
 }
 
 export default function PwaSplashScreen() {
   const [visible, setVisible] = useState(shouldShowLaunchSplash)
   const [exiting, setExiting] = useState(false)
+
+  useEffect(() => {
+    const onPageShow = (event) => {
+      if (event.persisted && !isExcludedSplashRoute()) {
+        hasCompletedLaunchSplash = false
+        setExiting(false)
+        setVisible(true)
+      }
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
+  }, [])
 
   useEffect(() => {
     document.documentElement.classList.remove('pwa-booting')
