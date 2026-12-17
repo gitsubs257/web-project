@@ -150,7 +150,7 @@ export default function ProductDetailPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '2.5rem', alignItems: 'start' }}>
             {/* Image */}
-            <div style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)', background: '#ffffff', padding: '1rem' }}>
+            <div style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', boxShadow: 'var(--shadow-md)', background: 'var(--bg-photo-frame)', padding: '1rem' }}>
               {imageUrl ? (
                 <img
                   src={imageUrl}
@@ -254,7 +254,7 @@ export default function ProductDetailPage() {
                   disabled={isOutOfStock || adding}
                   style={{
                     flex: 1,
-                    background: 'linear-gradient(135deg, var(--tea-green), var(--tea-deep))',
+                    background: 'linear-gradient(135deg, var(--brand-solid-start), var(--brand-solid-end))',
                     border: '1.5px solid var(--gold-border)',
                     boxShadow: '0 6px 20px rgba(18, 40, 26, 0.25)',
                     fontSize: '1.05rem',
@@ -315,7 +315,7 @@ export default function ProductDetailPage() {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '2.5rem', alignItems: 'start' }}>
               {/* Summary & Rating Breakdown */}
-              <div style={{ background: '#ffffff', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-xl)', padding: '2rem', boxShadow: 'var(--shadow-sm)' }}>
+              <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--gray-200)', borderRadius: 'var(--radius-xl)', padding: '2rem', boxShadow: 'var(--shadow-sm)' }}>
                 <div style={{ textAlign: 'center', paddingBottom: '1.5rem', borderBottom: '1px solid var(--gray-100)' }}>
                   <div style={{ fontSize: '3.5rem', fontWeight: 800, color: 'var(--tea-deep)', lineHeight: 1, fontFamily: 'var(--font-display)' }}>
                     {reviewsData.totalReviews > 0 ? reviewsData.averageRating.toFixed(1) : '0.0'}
@@ -338,7 +338,7 @@ export default function ProductDetailPage() {
                         <span style={{ width: 45, fontWeight: 600, color: 'var(--gray-700)', display: 'flex', alignItems: 'center', gap: '0.2rem' }}>
                           {star} <span style={{ color: '#eab308' }}>★</span>
                         </span>
-                        <div style={{ flex: 1, height: 8, background: '#f1f5f9', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
+                        <div style={{ flex: 1, height: 8, background: 'var(--gray-100)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
                           <div
                             style={{
                               width: `${pct}%`,
@@ -373,21 +373,21 @@ export default function ProductDetailPage() {
                       </button>
                     </div>
                   ) : eligibility.canReview ? (
-                    <div style={{ textAlign: 'center', background: '#f0fdf4', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid #bbf7d0' }}>
-                      <p style={{ fontSize: '0.85rem', color: '#166534', fontWeight: 600, margin: '0 0 0.75rem 0' }}>
+                    <div style={{ textAlign: 'center', background: 'var(--success-bg)', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--success-border)' }}>
+                      <p style={{ fontSize: '0.85rem', color: 'var(--success)', fontWeight: 600, margin: '0 0 0.75rem 0' }}>
                         ✓ Order Delivered! You are eligible to review this tea.
                       </p>
                       <button
                         id="open-review-modal-btn"
                         className="btn btn-primary"
                         onClick={() => setIsReviewModalOpen(true)}
-                        style={{ width: '100%', background: 'linear-gradient(135deg, var(--tea-green), var(--tea-deep))', border: '1.5px solid var(--gold-border)' }}
+                        style={{ width: '100%', background: 'linear-gradient(135deg, var(--brand-solid-start), var(--brand-solid-end))', border: '1.5px solid var(--gold-border)' }}
                       >
                         {eligibility.existingReview ? '✏️ Edit Your Review' : '⭐ Write a Product Review'}
                       </button>
                     </div>
                   ) : (
-                    <div style={{ background: '#fafaf9', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--gray-200)' }}>
+                    <div style={{ background: 'var(--bg-surface-soft)', padding: '1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid var(--gray-200)' }}>
                       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem' }}>
                         <span style={{ fontSize: '1.1rem' }}>🛡️</span>
                         <div>
@@ -429,7 +429,7 @@ export default function ProductDetailPage() {
                 </div>
 
                 {reviewsData.reviews.length === 0 ? (
-                  <div style={{ background: '#ffffff', borderRadius: 'var(--radius-xl)', padding: '3rem 2rem', textAlign: 'center', border: '1px solid var(--gray-200)' }}>
+                  <div style={{ background: 'var(--bg-surface)', borderRadius: 'var(--radius-xl)', padding: '3rem 2rem', textAlign: 'center', border: '1px solid var(--gray-200)' }}>
                     <span style={{ fontSize: '3rem', display: 'block', marginBottom: '0.75rem' }}>🍃</span>
                     <h4 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--tea-deep)', marginBottom: '0.5rem' }}>
                       No reviews yet
@@ -464,7 +464,7 @@ export default function ProductDetailPage() {
                         <div
                           key={rev._id}
                           style={{
-                            background: '#ffffff',
+                            background: 'var(--bg-surface)',
                             borderRadius: 'var(--radius-lg)',
                             padding: '1.5rem',
                             border: '1px solid var(--gray-200)',
@@ -478,7 +478,7 @@ export default function ProductDetailPage() {
                                   width: 40,
                                   height: 40,
                                   borderRadius: 'var(--radius-full)',
-                                  background: 'linear-gradient(135deg, var(--tea-green-pale), #bbf7d0)',
+                                  background: 'linear-gradient(135deg, var(--tea-green-pale), var(--success-border))',
                                   color: 'var(--tea-green-dark)',
                                   display: 'flex',
                                   alignItems: 'center',
@@ -495,7 +495,7 @@ export default function ProductDetailPage() {
                                     {reviewerName}
                                   </strong>
                                   {rev.isVerifiedPurchase && (
-                                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#16a34a', background: '#dcfce7', padding: '0.15rem 0.5rem', borderRadius: 'var(--radius-full)' }}>
+                                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--success)', background: 'var(--success-bg)', padding: '0.15rem 0.5rem', borderRadius: 'var(--radius-full)' }}>
                                       ✓ Verified Buyer
                                     </span>
                                   )}

@@ -107,7 +107,7 @@ export default function AdminDashboard() {
             <span style={{ fontSize: '1.5rem' }}>👥</span>
           </div>
           <div className="admin-metric-value">{stats?.totalUsers ?? 0}</div>
-          <div style={{ fontSize: '0.75rem', color: '#1d4ed8', marginTop: 4, fontWeight: 600 }}>
+          <div style={{ fontSize: '0.75rem', color: 'var(--info)', marginTop: 4, fontWeight: 600 }}>
             Registered Customers
           </div>
         </div>

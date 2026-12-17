@@ -274,7 +274,7 @@ export default function AdminCancellations() {
         >
           <div
             style={{
-              background: '#fff',
+              background: 'var(--bg-surface)',
               borderRadius: 'var(--radius-lg)',
               maxWidth: 450,
               width: '100%',

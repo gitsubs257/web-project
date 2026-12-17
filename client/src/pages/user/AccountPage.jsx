@@ -5,6 +5,7 @@ import Footer from '../../components/common/Footer.jsx'
 import LoadingSpinner from '../../components/common/LoadingSpinner.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useToast } from '../../context/ToastContext.jsx'
+import ThemeSwitcher from '../../components/common/ThemeSwitcher.jsx'
 import { getProfile, updateProfile, getAddresses, addAddress, updateAddress, deleteAddress, setDefaultAddress } from '../../services/api.js'
 
 const EMPTY_ADDR = { fullName: '', phone: '', doorNo: '', street: '', area: '', city: '', state: '', pincode: '' }
@@ -181,7 +182,7 @@ export default function AccountPage() {
 
           {/* ── Profile Card ─────────────────────────────────────── */}
           <div className="card" style={{ marginBottom: '1.75rem', border: '1.5px solid rgba(197, 155, 39, 0.2)' }}>
-            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', background: '#fafaf9', padding: '1rem 1.25rem' }}>
+            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', background: 'var(--bg-surface-soft)', padding: '1rem 1.25rem' }}>
               <span style={{ fontWeight: 700, color: 'var(--tea-deep)', fontFamily: 'var(--font-display)', fontSize: '0.95rem' }}>
                 👤 Personal Details
               </span>
@@ -256,7 +257,7 @@ export default function AccountPage() {
 
           {/* ── Addresses ────────────────────────────────────────── */}
           <div className="card" style={{ marginBottom: '1.75rem', border: '1.5px solid rgba(197, 155, 39, 0.2)' }}>
-            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', background: '#fafaf9', padding: '1rem 1.25rem' }}>
+            <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', background: 'var(--bg-surface-soft)', padding: '1rem 1.25rem' }}>
               <span>📍 Saved Addresses</span>
               <button
                 id="add-address-btn"
@@ -397,6 +398,22 @@ export default function AccountPage() {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* ── Appearance & Theme ─────────────────────────────── */}
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title">🎨 Appearance &amp; Theme</span>
+            </div>
+            <div className="card-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+              <div>
+                <div style={{ fontWeight: 600, color: 'var(--gray-900)' }}>Display Mode</div>
+                <div style={{ fontSize: '0.8125rem', color: 'var(--gray-500)' }}>
+                  Choose Light, Dark, or follow your device setting automatically across website and PWA.
+                </div>
+              </div>
+              <ThemeSwitcher variant="segmented" />
             </div>
           </div>
 

@@ -72,7 +72,7 @@ export default function CartPage() {
           </div>
 
           {items.length === 0 ? (
-            <div className="empty-state" style={{ padding: '3.5rem 1.5rem', background: '#fff', borderRadius: 'var(--radius-xl)', border: '1.5px solid rgba(197, 155, 39, 0.2)' }}>
+            <div className="empty-state" style={{ padding: '3.5rem 1.5rem', background: 'var(--bg-surface)', borderRadius: 'var(--radius-xl)', border: '1.5px solid rgba(197, 155, 39, 0.2)' }}>
               <div className="empty-state-icon" style={{ fontSize: '3.5rem' }}>🍃</div>
               <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.35rem', color: 'var(--tea-deep)' }}>Your tea cart is currently empty</h3>
               <p style={{ fontFamily: 'var(--font-serif)', fontSize: '1.05rem', color: 'var(--gray-600)' }}>

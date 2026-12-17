@@ -139,26 +139,26 @@ function OrderCard({ order, onCancelClick, onReviewClick, myReviews }) {
 
           {/* Cancellation Notices */}
           {isPendingCancel && (
-            <div style={{ marginBottom: '1.25rem', padding: '0.875rem 1rem', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 'var(--radius-md)' }}>
-              <div style={{ fontWeight: 600, color: '#92400e', fontSize: '0.875rem' }}>
+            <div style={{ marginBottom: '1.25rem', padding: '0.875rem 1rem', background: 'var(--warning-bg)', border: '1px solid var(--warning-border)', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ fontWeight: 600, color: 'var(--warning)', fontSize: '0.875rem' }}>
                 ⏳ Cancellation Request Under Review
               </div>
-              <div style={{ fontSize: '0.8125rem', color: '#b45309', marginTop: 3 }}>
+              <div style={{ fontSize: '0.8125rem', color: 'var(--warning)', marginTop: 3 }}>
                 Reason: <strong>{order.cancellationRequest?.reason}</strong>
                 {order.cancellationRequest?.otherReason && ` — "${order.cancellationRequest.otherReason}"`}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#78350f', marginTop: 4 }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--gray-700)', marginTop: 4 }}>
                 Our administration team has received your request and will review it shortly.
               </div>
             </div>
           )}
 
           {isRejectedCancel && !['Delivered', 'Cancelled'].includes(order.status) && (
-            <div style={{ marginBottom: '1.25rem', padding: '0.875rem 1rem', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 'var(--radius-md)' }}>
-              <div style={{ fontWeight: 600, color: '#991b1b', fontSize: '0.875rem' }}>
+            <div style={{ marginBottom: '1.25rem', padding: '0.875rem 1rem', background: 'var(--error-bg)', border: '1px solid var(--error-border)', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ fontWeight: 600, color: 'var(--error)', fontSize: '0.875rem' }}>
                 ⚠️ Cancellation Request Declined by Admin
               </div>
-              <div style={{ fontSize: '0.8125rem', color: '#b91c1c', marginTop: 3 }}>
+              <div style={{ fontSize: '0.8125rem', color: 'var(--error)', marginTop: 3 }}>
                 {order.cancellationRequest?.adminComment || 'Order is already in fulfillment and being prepared for delivery.'}
               </div>
             </div>
@@ -191,8 +191,8 @@ function OrderCard({ order, onCancelClick, onReviewClick, myReviews }) {
                     style={{
                       marginTop: '0.5rem',
                       padding: '0.45rem 0.75rem',
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
+                      background: 'var(--bg-surface-soft)',
+                      border: '1px solid var(--gray-200)',
                       borderRadius: 'var(--radius-md)',
                       display: 'flex',
                       alignItems: 'center',
@@ -222,7 +222,7 @@ function OrderCard({ order, onCancelClick, onReviewClick, myReviews }) {
                         padding: '0.3rem 0.75rem',
                         height: 'auto',
                         borderRadius: 'var(--radius-full)',
-                        background: existingReview ? '#ffffff' : 'linear-gradient(135deg, var(--tea-green), var(--tea-deep))',
+                        background: existingReview ? 'var(--bg-surface)' : 'linear-gradient(135deg, var(--brand-solid-start), var(--brand-solid-end))',
                         color: existingReview ? 'var(--tea-deep)' : '#ffffff',
                         border: existingReview ? '1.5px solid var(--gold-border)' : 'none',
                         fontWeight: 600,
@@ -348,7 +348,7 @@ function CancelOrderModal({ order, onClose, onSuccess }) {
     >
       <div
         style={{
-          background: '#ffffff',
+          background: 'var(--bg-surface)',
           borderRadius: 'var(--radius-lg)',
           maxWidth: 480,
           width: '100%',
@@ -380,7 +380,7 @@ function CancelOrderModal({ order, onClose, onSuccess }) {
                   padding: '0.6rem 0.85rem',
                   borderRadius: 'var(--radius-md)',
                   border: selectedReason === r ? '1.5px solid var(--tea-green)' : '1px solid var(--gray-200)',
-                  background: selectedReason === r ? 'var(--tea-green-pale)' : '#fafafa',
+                  background: selectedReason === r ? 'var(--tea-green-pale)' : 'var(--bg-surface-soft)',
                   cursor: 'pointer',
                   fontSize: '0.85rem',
                   transition: 'all 0.15s ease',

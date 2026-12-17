@@ -267,11 +267,11 @@ export default function AdminCoupons() {
                             marginLeft: '0.5rem',
                             fontSize: '0.6875rem',
                             fontWeight: 700,
-                            color: '#854d0e',
-                            background: '#fef9c3',
+                            color: 'var(--gold-dark)',
+                            background: 'var(--gold-pale)',
                             padding: '0.15rem 0.4rem',
                             borderRadius: 4,
-                            border: '1px solid #fde047',
+                            border: '1px solid var(--gold-border)',
                           }}
                         >
                           1st Order Only

@@ -366,7 +366,7 @@ export default function HomePage() {
         </section>
 
         {/* ── SEO FAQ Section: Best Tea in Tamil Nadu, Oddanchatram ── */}
-        <section id="faq" className="faq-section" style={{ padding: '4rem 1rem', background: '#fafaf9' }}>
+        <section id="faq" className="faq-section" style={{ padding: '4rem 1rem', background: 'var(--bg-surface-soft)' }}>
           <div className="container" style={{ maxWidth: 860, margin: '0 auto' }}>
             <div className="section-eyebrow" style={{ textAlign: 'center' }}>Frequently Asked Questions</div>
             <h2 className="section-title" style={{ textAlign: 'center', marginBottom: '0.75rem' }}>
@@ -377,38 +377,38 @@ export default function HomePage() {
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              <div style={{ background: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e7e5e4', boxShadow: '0 2px 4px rgba(0,0,0,0.03)' }}>
-                <h3 style={{ fontSize: '1.15rem', color: '#1c1917', marginBottom: '0.5rem', fontWeight: 700 }}>
+              <div style={{ background: 'var(--bg-surface)', borderRadius: '12px', padding: '1.5rem', border: '1px solid var(--border-card-alt)', boxShadow: '0 2px 4px rgba(0,0,0,0.03)' }}>
+                <h3 style={{ fontSize: '1.15rem', color: 'var(--text-heading-alt)', marginBottom: '0.5rem', fontWeight: 700 }}>
                   🍃 Which is the best tea in Tamil Nadu, Oddanchatram?
                 </h3>
-                <p style={{ color: '#44403c', lineHeight: 1.6, fontSize: '0.95rem', margin: 0 }}>
+                <p style={{ color: 'var(--text-body-alt)', lineHeight: 1.6, fontSize: '0.95rem', margin: 0 }}>
                   <strong>Nethaji Tea Company (NTC)</strong> in Oddanchatram is widely celebrated as the best tea in Tamil Nadu. Founded in 1985, Nethaji Tea is beloved for its signature Varam CTC Tea, Top Rose Tea, authentic Masala Chai, and unadulterated whole leaf Green Tea.
                 </p>
               </div>
 
-              <div style={{ background: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e7e5e4', boxShadow: '0 2px 4px rgba(0,0,0,0.03)' }}>
-                <h3 style={{ fontSize: '1.15rem', color: '#1c1917', marginBottom: '0.5rem', fontWeight: 700 }}>
+              <div style={{ background: 'var(--bg-surface)', borderRadius: '12px', padding: '1.5rem', border: '1px solid var(--border-card-alt)', boxShadow: '0 2px 4px rgba(0,0,0,0.03)' }}>
+                <h3 style={{ fontSize: '1.15rem', color: 'var(--text-heading-alt)', marginBottom: '0.5rem', fontWeight: 700 }}>
                   📦 Where can I buy authentic Nethaji Tea online in Tamil Nadu?
                 </h3>
-                <p style={{ color: '#44403c', lineHeight: 1.6, fontSize: '0.95rem', margin: 0 }}>
+                <p style={{ color: 'var(--text-body-alt)', lineHeight: 1.6, fontSize: '0.95rem', margin: 0 }}>
                   You can order genuine Nethaji Tea directly on this website. We ship freshly sealed aroma-lock packs directly from Oddanchatram to Chennai, Coimbatore, Madurai, Trichy, Salem, and every corner of Tamil Nadu.
                 </p>
               </div>
 
-              <div style={{ background: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e7e5e4', boxShadow: '0 2px 4px rgba(0,0,0,0.03)' }}>
-                <h3 style={{ fontSize: '1.15rem', color: '#1c1917', marginBottom: '0.5rem', fontWeight: 700 }}>
+              <div style={{ background: 'var(--bg-surface)', borderRadius: '12px', padding: '1.5rem', border: '1px solid var(--border-card-alt)', boxShadow: '0 2px 4px rgba(0,0,0,0.03)' }}>
+                <h3 style={{ fontSize: '1.15rem', color: 'var(--text-heading-alt)', marginBottom: '0.5rem', fontWeight: 700 }}>
                   ☕ What makes Nethaji Tea unique and flavorful?
                 </h3>
-                <p style={{ color: '#44403c', lineHeight: 1.6, fontSize: '0.95rem', margin: 0 }}>
+                <p style={{ color: 'var(--text-body-alt)', lineHeight: 1.6, fontSize: '0.95rem', margin: 0 }}>
                   Unlike commercial powdered dusts, our CTC tea is sourced from selected Upper Assam river gardens. Every batch undergoes slow withering and precision CTC processing to preserve rich essential oils, brisk liquor, and authentic natural aroma with zero chemical coloring.
                 </p>
               </div>
 
-              <div style={{ background: '#ffffff', borderRadius: '12px', padding: '1.5rem', border: '1px solid #e7e5e4', boxShadow: '0 2px 4px rgba(0,0,0,0.03)' }}>
-                <h3 style={{ fontSize: '1.15rem', color: '#1c1917', marginBottom: '0.5rem', fontWeight: 700 }}>
+              <div style={{ background: 'var(--bg-surface)', borderRadius: '12px', padding: '1.5rem', border: '1px solid var(--border-card-alt)', boxShadow: '0 2px 4px rgba(0,0,0,0.03)' }}>
+                <h3 style={{ fontSize: '1.15rem', color: 'var(--text-heading-alt)', marginBottom: '0.5rem', fontWeight: 700 }}>
                   📍 Where is the Nethaji Tea Company shop located in Oddanchatram?
                 </h3>
-                <p style={{ color: '#44403c', lineHeight: 1.6, fontSize: '0.95rem', margin: 0 }}>
+                <p style={{ color: 'var(--text-body-alt)', lineHeight: 1.6, fontSize: '0.95rem', margin: 0 }}>
                   Our headquarters and dispatch center are located at <strong>Nethaji Nagar, Oddanchatram, Dindigul District, Tamil Nadu – 624619</strong>. You can reach our support helpline at +91 9443321952.
                 </p>
               </div>

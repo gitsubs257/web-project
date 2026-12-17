@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { getOrderStats } from '../../services/api.js'
+import ThemeSwitcher from '../../components/common/ThemeSwitcher.jsx'
 
 const NAV_ITEMS = [
   { to: 'dashboard',     label: 'Dashboard',             emoji: '📊' },
@@ -56,7 +57,8 @@ export default function AdminLayout() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <ThemeSwitcher variant="icon" className="theme-toggle-dark-surface" />
             {pendingCount > 0 && (
               <span style={{ background: '#ef4444', color: '#ffffff', fontSize: '0.7rem', fontWeight: 800, padding: '0.2rem 0.5rem', borderRadius: 'var(--radius-full)' }}>
                 {pendingCount} Alert{pendingCount > 1 ? 's' : ''}
@@ -151,6 +153,9 @@ export default function AdminLayout() {
             </div>
             <div style={{ color: 'white', fontWeight: 700, fontSize: '0.9rem', marginBottom: '0.75rem' }}>
               {user?.firstName} {user?.lastName}
+            </div>
+            <div style={{ marginBottom: '0.85rem' }}>
+              <ThemeSwitcher variant="segmented" className="theme-segmented-footer" />
             </div>
             <button
               id="admin-logout-btn"

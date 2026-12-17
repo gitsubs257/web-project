@@ -122,7 +122,7 @@ export default function GoogleSignInButton({ text = 'signin_with', label }) {
             fontSize: '0.9rem',
             fontWeight: 600,
             padding: '0.65rem 1rem',
-            background: '#ffffff',
+            background: 'var(--bg-surface)',
             border: '1px solid var(--gray-300)',
             color: 'var(--gray-800)',
           }}

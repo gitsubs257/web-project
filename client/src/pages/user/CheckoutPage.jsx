@@ -569,13 +569,13 @@ export default function CheckoutPage() {
                     {featuredCoupon && (
                       <div
                         style={{
-                          background: '#fefce8',
-                          border: '1px dashed #ca8a04',
+                          background: 'var(--warning-bg)',
+                          border: '1px dashed var(--gold-dark)',
                           borderRadius: 6,
                           padding: '0.6rem 0.8rem',
                           marginBottom: '0.75rem',
                           fontSize: '0.8125rem',
-                          color: '#854d0e',
+                          color: 'var(--gold-dark)',
                           display: 'flex',
                           justifyContent: 'space-between',
                           alignItems: 'center',
@@ -593,7 +593,7 @@ export default function CheckoutPage() {
                         <button
                           type="button"
                           className="btn btn-ghost btn-sm"
-                          style={{ color: '#ca8a04', fontWeight: 700, padding: '0.2rem 0.5rem', height: 'auto', textDecoration: 'underline', flexShrink: 0 }}
+                          style={{ color: 'var(--gold-dark)', fontWeight: 700, padding: '0.2rem 0.5rem', height: 'auto', textDecoration: 'underline', flexShrink: 0 }}
                           disabled={applyingCoupon}
                           onClick={() => {
                             setCouponCode(featuredCoupon.code)

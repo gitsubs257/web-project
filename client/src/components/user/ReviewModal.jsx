@@ -99,7 +99,7 @@ export default function ReviewModal({
     >
       <div
         style={{
-          background: '#ffffff',
+          background: 'var(--bg-surface)',
           borderRadius: 'var(--radius-xl)',
           maxWidth: 520,
           width: '100%',
@@ -114,7 +114,7 @@ export default function ReviewModal({
         {/* Modal Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
           <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 700, color: '#15803d', background: '#dcfce7', padding: '0.2rem 0.65rem', borderRadius: 'var(--radius-full)', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--success)', background: 'var(--success-bg)', padding: '0.2rem 0.65rem', borderRadius: 'var(--radius-full)', marginBottom: '0.35rem' }}>
               ✓ Verified Delivered Purchase
             </div>
             <h3 id="review-modal-title" style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--tea-deep)', fontFamily: 'var(--font-display)', margin: 0 }}>
@@ -149,10 +149,10 @@ export default function ReviewModal({
             <img
               src={productImage}
               alt={productName}
-              style={{ width: 56, height: 56, objectFit: 'contain', background: '#fff', borderRadius: 'var(--radius-md)', padding: 4, border: '1px solid var(--gray-200)' }}
+              style={{ width: 56, height: 56, objectFit: 'contain', background: 'var(--bg-photo-frame)', borderRadius: 'var(--radius-md)', padding: 4, border: '1px solid var(--gray-200)' }}
             />
           ) : (
-            <div style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#fff', borderRadius: 'var(--radius-md)', fontSize: '1.75rem', border: '1px solid var(--gray-200)' }}>
+            <div style={{ width: 56, height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-photo-frame)', borderRadius: 'var(--radius-md)', fontSize: '1.75rem', border: '1px solid var(--gray-200)' }}>
               🍃
             </div>
           )}
@@ -180,7 +180,7 @@ export default function ReviewModal({
                 gap: '0.35rem',
                 padding: '0.5rem 1rem',
                 borderRadius: 'var(--radius-full)',
-                background: '#fafaf9',
+                background: 'var(--bg-surface-soft)',
                 border: '1px solid var(--gray-200)',
               }}
               onMouseLeave={() => setHoverRating(0)}
@@ -198,7 +198,7 @@ export default function ReviewModal({
                     cursor: 'pointer',
                     fontSize: '2rem',
                     lineHeight: 1,
-                    color: star <= displayRating ? '#eab308' : '#e2e8f0',
+                    color: star <= displayRating ? '#eab308' : 'var(--gray-300)',
                     transition: 'transform 0.15s ease, color 0.15s ease',
                     transform: star <= displayRating ? 'scale(1.15)' : 'scale(1)',
                     padding: '0 0.15rem',
@@ -259,11 +259,11 @@ export default function ReviewModal({
           <div
             style={{
               padding: '0.75rem 1rem',
-              background: '#f0fdf4',
-              border: '1px solid #bbf7d0',
+              background: 'var(--success-bg)',
+              border: '1px solid var(--success-border)',
               borderRadius: 'var(--radius-md)',
               fontSize: '0.78125rem',
-              color: '#166534',
+              color: 'var(--success)',
               marginBottom: '1.5rem',
               lineHeight: 1.5,
             }}
@@ -287,7 +287,7 @@ export default function ReviewModal({
               className="btn btn-primary"
               disabled={submitting || !comment.trim()}
               style={{
-                background: 'linear-gradient(135deg, var(--tea-green), var(--tea-deep))',
+                background: 'linear-gradient(135deg, var(--brand-solid-start), var(--brand-solid-end))',
                 border: '1.5px solid var(--gold-border)',
                 minWidth: 140,
               }}

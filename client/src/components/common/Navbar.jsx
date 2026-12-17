@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useCart } from '../../context/CartContext.jsx'
 import { InstallAppButton } from './PwaOverlay.jsx'
+import ThemeSwitcher from './ThemeSwitcher.jsx'
 
 // SVG Icon helpers
 const HomeIcon = () => (
@@ -135,8 +136,9 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Right side: Install PWA, Cart and Auth */}
+        {/* Right side: Theme, Install PWA, Cart and Auth */}
         <div className="navbar-right">
+          <ThemeSwitcher variant="icon" />
           <InstallAppButton variant="nav" />
           {!isAuthenticated ? (
             <Link to="/login" id="nav-login-btn" className="btn btn-primary btn-sm">
